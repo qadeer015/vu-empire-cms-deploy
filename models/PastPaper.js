@@ -59,6 +59,84 @@ class PastPaper {
         return this.findById(result.insertId);
     }
 
+    static async bulkCreate(papers) {
+        if (!papers.length) return 0;
+
+        const connection = await db.getConnection();
+        let insertedCount = 0;
+
+        try {
+            await connection.beginTransaction();
+
+            for (let i = 0; i < papers.length; i += 500) {
+                const batch = papers.slice(i, i + 500);
+                const values = [];
+
+                for (const paper of batch) {
+                    let fileId = null;
+
+                    if (paper.storageKey) {
+                        const [fileResult] = await connection.query(
+                            `INSERT INTO files
+                            (originalFilename, storageProvider, storageKey, fileSize, authorId)
+                            VALUES (?, ?, ?, ?, ?)`,
+                            [
+                                paper.originalFilename || `Past paper ${paper.courseId} ${paper.year}`,
+                                paper.storageProvider,
+                                paper.storageKey,
+                                paper.fileSize,
+                                paper.authorId
+                            ]
+                        );
+                        fileId = fileResult.insertId;
+                    }
+
+                    values.push([
+                        paper.courseId,
+                        paper.year,
+                        paper.type,
+                        paper.semester,
+                        paper.status,
+                        paper.authorId,
+                        fileId
+                    ]);
+                }
+
+                const [result] = await connection.query(
+                    `INSERT INTO past_papers
+                    (
+                        courseId,
+                        year,
+                        type,
+                        semester,
+                        status,
+                        authorId,
+                        fileId
+                    )
+                    VALUES ?`,
+                    [values]
+                );
+                insertedCount += result.affectedRows;
+            }
+
+            await connection.commit();
+        } catch (err) {
+            await connection.rollback();
+            throw err;
+        } finally {
+            connection.release();
+        }
+
+        const courseIds = new Set(papers.map(paper => paper.courseId));
+        for (const courseId of courseIds) {
+            if (courseId) await cache.del(`pastPaper:course:${courseId}`);
+        }
+        await cache.delByPattern('pastPapers:*');
+        await cache.delByPattern('dashboard:*');
+
+        return insertedCount;
+    }
+
     static async findById(id) {
         const [rows] = await db.query(
             `SELECT

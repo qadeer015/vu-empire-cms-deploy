@@ -8,6 +8,7 @@ const Option = require('../models/Option');
 const Assignment = require('../models/Assignment');
 const GdbSolution = require('../models/GdbSolution');
 const PastPaper = require('../models/PastPaper');
+const PastPaperImportService = require('../services/pastPaperImport.service');
 const Post = require('../models/Post');
 const Comment = require('../models/Comment');
 const sanitizeHtml = require('../utils/sanitizeHtml');
@@ -1296,6 +1297,11 @@ class AppController {
                 type,
                 semester,
                 status,
+                imported: parseInt(req.query.imported, 10) || 0,
+                skipped: parseInt(req.query.skipped, 10) || 0,
+                skippedCourseCodes: typeof req.query.skippedCourses === 'string'
+                    ? req.query.skippedCourses.split(',').filter(Boolean)
+                    : [],
                 pagination: { page, limit, total, pages: Math.ceil(total / limit) }
             });
         } catch (err) {
@@ -1344,6 +1350,45 @@ class AppController {
             res.redirect('/pastpapers/' + paper.id);
         } catch (err) {
             res.status(400).render('error', { title: 'Error', message: err.message, error: null, redirect_url: '/pastpapers', header: false, footer: false });
+        }
+    }
+
+    static async adminPastPaperImport(req, res) {
+        try {
+            if (!req.file) {
+                return res.status(400).render('error', {
+                    title: 'Import Error',
+                    message: 'Select a JSON file to import.',
+                    error: null,
+                    redirect_url: '/pastpapers',
+                    header: false,
+                    footer: false
+                });
+            }
+
+            const result = await PastPaperImportService.import(
+                req.file.buffer,
+                req.user.id,
+                {
+                    year: req.body.defaultYear,
+                    semester: req.body.defaultSemester
+                }
+            );
+            const query = new URLSearchParams({
+                imported: String(result.importedCount),
+                skipped: String(result.skippedCount),
+                skippedCourses: result.skippedCourseCodes.join(',')
+            });
+            res.redirect(`/pastpapers?${query.toString()}`);
+        } catch (err) {
+            res.status(err.statusCode || 500).render('error', {
+                title: 'Import Error',
+                message: err.message,
+                error: null,
+                redirect_url: '/pastpapers',
+                header: false,
+                footer: false
+            });
         }
     }
 

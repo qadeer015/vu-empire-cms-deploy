@@ -11,6 +11,40 @@
   </div>
   <%- include('../partials/_breadcrumb') %>
 
+  <% if (typeof imported !== 'undefined' && Number(imported) > 0) { %>
+  <div class="alert alert-success" role="status"><%= imported %> past paper<%= Number(imported) === 1 ? '' : 's' %> imported successfully.</div>
+  <% } %>
+  <% if (typeof skipped !== 'undefined' && Number(skipped) > 0) { %>
+  <div class="alert alert-warning" role="status">
+    Skipped <%= skipped %> row<%= Number(skipped) === 1 ? '' : 's' %> because the course was not found<% if (skippedCourseCodes && skippedCourseCodes.length) { %>: <%= skippedCourseCodes.join(', ') %><% } %>.
+  </div>
+  <% } %>
+
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+      <h2 class="h6 card-title">Bulk import from JSON</h2>
+      <p class="text-muted small mb-3">
+        Upload an array of past papers, an object with a <code>pastPapers</code> array, or an object with a <code>courseCode</code>/<code>course_code</code> and <code>papers</code> array.
+        Each paper needs <code>year</code>, <code>type</code> (<code>midterm</code> or <code>finalterm</code>), and <code>semester</code> (<code>spring</code> or <code>fall</code>). Use a course code or course ID.
+        Supports <code>course_code</code>, <code>file_name</code>, and <code>link</code> as aliases. Import defaults below are used only when a row's year or semester is blank.
+        If a course code ending in <code>P</code> has no exact match, the importer tries its base code when that course exists.
+        Optional fields: <code>filePath</code>, <code>storageProvider</code>, <code>storageKey</code>, <code>originalFilename</code>, <code>fileSize</code>, and <code>status</code>.
+      </p>
+      <form action="/pastpapers/import" method="POST" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 align-items-center">
+        <input type="number" name="defaultYear" class="form-control form-control-sm" min="1901" max="2155" placeholder="Fallback year" aria-label="Fallback year" style="max-width: 140px;">
+        <select name="defaultSemester" class="form-select form-select-sm" aria-label="Fallback semester" style="max-width: 160px;">
+          <option value="">Fallback semester</option>
+          <option value="spring">Spring</option>
+          <option value="fall">Fall</option>
+        </select>
+        <input type="file" name="pastPapersFile" class="form-control form-control-sm" accept=".json,application/json" required style="max-width: 360px;">
+        <button type="submit" class="btn btn-outline-primary btn-sm">
+          <i class="bi bi-upload"></i> Import JSON
+        </button>
+      </form>
+    </div>
+  </div>
+
   <!-- Search & Filter -->
   <div class="row">
     <div class="col-12">

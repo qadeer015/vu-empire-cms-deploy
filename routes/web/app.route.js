@@ -86,6 +86,7 @@ router.post('/gdb-solutions/:id/delete', authenticate, authorize('admin'), AppCo
 // ── Past Papers CRUD ───────────────────────────────────────────────
 router.get('/pastpapers', authenticate, authorize('admin'), AppController.adminPastPapers);
 router.get('/pastpapers/new', authenticate, authorize('admin'), AppController.adminPastPaperNew);
+router.post('/pastpapers/import', authenticate, authorize('admin'), jsonUpload.single('pastPapersFile'), AppController.adminPastPaperImport);
 router.post('/pastpapers', authenticate, authorize('admin'), AppController.adminPastPaperCreate);
 router.get('/pastpapers/:id', authenticate, authorize('admin'), AppController.adminPastPaperShow);
 router.get('/pastpapers/:id/edit', authenticate, authorize('admin'), AppController.adminPastPaperEdit);
