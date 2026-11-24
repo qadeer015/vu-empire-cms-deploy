@@ -1,0 +1,188 @@
+<!-- posts/edit.ejs -->
+<div class="row" data-controller="post">
+    <div class="card border-0">
+        <div class="card-body">
+            <div class="card-header px-0 bg-transparent border-0 d-flex align-items-center justify-content-between">
+                <h5 class="fw-bold mb-0">Edit Post</h5>
+                <span class="badge bg-secondary" data-target="post.statusBadge">loading…</span>
+            </div>
+
+            <form id="editPostForm" data-target="post.createForm">
+                <input type="hidden" id="editPostId" value="<%= typeof postId !== 'undefined' ? postId : '' %>">
+                <input type="hidden" name="contentType" id="contentType" value="">
+
+                <div data-target="post.statusNotice" class="alert d-none mb-3"></div>
+
+                <!-- POST FIELDS -->
+                <div id="postFields" style="display:none;">
+                    <div class="my-3">
+                        <label class="form-label fw-bold">Title <span class="text-danger"
+                                style="font-size:20px;line-height:0;">*</span></label>
+                        <input type="text" class="form-control" name="title" required>
+                    </div>
+                    <div class="mb-3">
+                        <div class="row">
+                            <div class="col-6">
+                                <label class="form-label fw-bold">Thumbnail</label>
+                                <div class="text-muted">800x600 pixels</div>
+                                <div class="text-muted">You can upload a new image to replace the existing one, or leave
+                                    the current thumbnail.</div>
+                            </div>
+                            <div class="col-6">
+                                <div id="dropZone"
+                                    style="border:1.5px dashed #ccc;border-radius:8px;padding:1.5rem;text-align:center;cursor:pointer;background:#f8f9fa;transition:border-color .2s">
+                                    <i class="bi bi-cloud-upload fs-3 text-secondary d-block mb-1"></i>
+                                    <p class="mb-0 small text-secondary">Drop image here or <span
+                                            style="color:#0d6efd;text-decoration:underline">browse</span></p>
+                                    <small class="text-muted">JPG, PNG, WebP &middot; max 5MB</small>
+                                    <input type="file" id="thumbnailUpload" accept="image/*" style="display:none">
+                                </div>
+                                <div id="thumbnailProgress" style="display:none;margin-top:10px">
+                                    <div class="progress" style="height:4px">
+                                        <div class="progress-bar" id="thumbnailProgressBar" style="width:0%"></div>
+                                    </div>
+                                    <small class="text-muted" id="thumbnailProgressLabel">Processing...</small>
+                                </div>
+                                <div id="thumbnailPreview"
+                                    style="display:none;position:relative;border-radius:8px;overflow:hidden;border:1px solid #dee2e6">
+                                    <img id="thumbnailPreviewImg" src="" alt="Thumbnail preview"
+                                        style="width:100%;height:160px;object-fit:cover;display:block">
+                                    <div id="thumbnailOverlay"
+                                        style="position:absolute;inset:0;background:rgba(0,0,0,0.45);opacity:0;transition:opacity .2s;display:flex;align-items:center;justify-content:center">
+                                        <button type="button" id="thumbnailDeleteBtn" class="btn btn-sm btn-danger"><i
+                                                class="bi bi-trash"></i> Remove</button>
+                                    </div>
+                                </div>
+                                <div id="thumbnailError" style="display:none" class="mt-2">
+                                    <div
+                                        class="d-flex align-items-center justify-content-between p-2 rounded border border-danger bg-danger bg-opacity-10">
+                                        <span class="text-danger small"><i class="bi bi-exclamation-circle"></i> <span
+                                                id="thumbnailErrorText"></span></span>
+                                        <button type="button" id="thumbnailCancelBtn"
+                                            class="btn btn-sm btn-outline-danger py-0"><i class="bi bi-x"></i>
+                                            Cancel</button>
+                                    </div>
+                                </div>
+                                <input type="hidden" name="thumbnail" id="thumbnailUrl">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Description <span class="text-danger"
+                                style="font-size:20px;line-height:0;">*</span></label>
+                        <div id="editor" data-target="post.editor" style="height:300px;"></div>
+                        <textarea name="content" style="display:none;"></textarea>
+                    </div>
+                </div>
+
+                <!-- POLL FIELDS -->
+                <div id="pollFields" style="display:none;">
+                    <div class="my-3">
+                        <label class="form-label fw-bold">Poll Question <span class="text-danger"
+                                style="font-size:20px;line-height:0;">*</span></label>
+                        <input type="text" class="form-control" name="pollQuestion" id="pollQuestion"
+                            placeholder="What would you like to ask?">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Options <span class="text-danger"
+                                style="font-size:20px;line-height:0;">*</span></label>
+                        <div id="pollOptionsContainer"></div>
+                        <button type="button" class="btn btn-sm btn-outline-primary" id="addPollOptionBtn"><i
+                                class="bi bi-plus"></i> Add Option</button>
+                        <small class="d-block text-muted mt-1">Minimum 2 options required.</small>
+                    </div>
+                </div>
+
+                <!-- EVENT FIELDS -->
+                <div id="eventFields" style="display:none;">
+                    <div class="my-3">
+                        <label class="form-label fw-bold">Event Title <span class="text-danger"
+                                style="font-size:20px;line-height:0;">*</span></label>
+                        <input type="text" class="form-control" name="eventTitle" id="eventTitle"
+                            placeholder="Enter event title">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Description <span
+                                class="text-muted fw-normal">(optional)</span></label>
+                        <textarea class="form-control" name="eventDescription" id="eventDescription" rows="3"
+                            placeholder="Describe the event..."></textarea>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Start Date &amp; Time <span class="text-danger"
+                                    style="font-size:20px;line-height:0;">*</span></label>
+                            <input type="datetime-local" class="form-control" name="eventStartDate" id="eventStartDate">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">End Date &amp; Time <span class="text-danger"
+                                    style="font-size:20px;line-height:0;">*</span></label>
+                            <input type="datetime-local" class="form-control" name="eventEndDate" id="eventEndDate">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- DOCUMENT FIELDS -->
+                <div id="documentFields" style="display:none;">
+                    <div class="my-3">
+                        <label class="form-label fw-bold">Document Title <span class="text-danger"
+                                style="font-size:20px;line-height:0;">*</span></label>
+                        <input type="text" class="form-control" name="documentTitle" id="documentTitle"
+                            placeholder="Enter document title">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">File <span class="text-muted fw-normal">(upload to
+                                replace)</span></label>
+                        <div id="documentDropZone"
+                            style="border:1.5px dashed #ccc;border-radius:8px;padding:2rem;text-align:center;cursor:pointer;background:#f8f9fa;transition:border-color .2s">
+                            <i class="bi bi-file-earmark-arrow-up fs-2 text-secondary d-block mb-2"></i>
+                            <p class="mb-0 small text-secondary">Drop file here or <span
+                                    style="color:#0d6efd;text-decoration:underline">browse</span></p>
+                            <small class="text-muted">PDF, DOC, DOCX, TXT &middot; max 10MB</small>
+                            <input type="file" id="documentUpload" accept=".pdf,.doc,.docx,.txt" style="display:none">
+                        </div>
+                        <div id="documentProgress" style="display:none;margin-top:10px">
+                            <div class="progress" style="height:4px">
+                                <div class="progress-bar" id="documentProgressBar" style="width:0%"></div>
+                            </div>
+                            <small class="text-muted" id="documentProgressLabel">Uploading...</small>
+                        </div>
+                        <div id="documentFileInfo" style="display:none;margin-top:10px">
+                            <div class="d-flex align-items-center p-3 rounded border bg-light">
+                                <i class="bi bi-file-earmark-check fs-3 text-success me-3"></i>
+                                <div class="flex-grow-1">
+                                    <small class="fw-medium d-block" id="documentFileName"></small>
+                                    <small class="text-muted" id="documentFileSize"></small>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-danger" id="documentRemoveBtn"><i
+                                        class="bi bi-trash"></i></button>
+                            </div>
+                        </div>
+                        <div id="documentError" style="display:none" class="mt-2">
+                            <div
+                                class="d-flex align-items-center justify-content-between p-2 rounded border border-danger bg-danger bg-opacity-10">
+                                <span class="text-danger small"><i class="bi bi-exclamation-circle"></i> <span
+                                        id="documentErrorText"></span></span>
+                                <button type="button" id="documentCancelBtn"
+                                    class="btn btn-sm btn-outline-danger py-0"><i class="bi bi-x"></i> Cancel</button>
+                            </div>
+                        </div>
+                        <input type="hidden" name="documentUrl" id="documentUrl">
+                        <input type="hidden" name="documentOriginalName" id="documentOriginalName">
+                    </div>
+                </div>
+
+                <div class="card-footer bg-transparent border-0 px-0 d-flex justify-content-between">
+                    <button type="button" class="btn btn-outline-danger" data-action="click->post#deletePost">
+                        <i class="bi bi-trash"></i> Delete
+                    </button>
+                    <div>
+                        <a href="/posts" class="btn btn-secondary me-2">Cancel</a>
+                        <button type="button" class="btn btn-primary" data-action="click->post#submitPost">
+                            <i class="bi bi-save"></i> Save Changes
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

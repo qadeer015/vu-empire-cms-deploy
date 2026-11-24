@@ -194,6 +194,17 @@ class AppController {
         }
     }
 
+    static async adminPostNew(req, res) {
+        try {
+            renderAdmin(res, 'posts/new', {
+                page: 'posts',
+                mode: 'new'
+            });
+        } catch (err) {
+            res.status(500).render('error', { title: 'Server Error', message: err.message, error: null, redirect_url: '/posts', header: false, footer: false });
+        }
+    }
+
     static async adminPostShow(req, res) {
         try {
             const post = await Post.findById(req.params.id);
@@ -214,6 +225,21 @@ class AppController {
                 reactions,
                 comments: commentResult.comments || [],
                 publicPostUrl: `${SITE_URL}/posts/${post.slug}`
+            });
+        } catch (err) {
+            res.status(500).render('error', { title: 'Server Error', message: err.message, error: null, redirect_url: '/posts', header: false, footer: false });
+        }
+    }
+
+    static async adminPostEdit(req, res) {
+        try {
+            const post = await Post.findById(req.params.id);
+            if (!post) return res.redirect('/posts');
+
+            renderAdmin(res, 'posts/edit', {
+                page: 'posts',
+                mode: 'edit',
+                postId: post.id
             });
         } catch (err) {
             res.status(500).render('error', { title: 'Server Error', message: err.message, error: null, redirect_url: '/posts', header: false, footer: false });

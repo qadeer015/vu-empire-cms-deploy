@@ -16,6 +16,7 @@ const analyticsRoutes = require('../routes/api/analytics.route');
 const agentsRoutes = require('../routes/api/agents.route');
 const extInstallationRoutes = require('../routes/api/extInstallation.route');
 const releaseRoutes = require('../routes/api/release.route');
+const postRoutes = require('../routes/api/post.route');
 
 //web routes
 const webAppRoutes = require('../routes/web/app.route');
@@ -70,6 +71,7 @@ app.use('/api/past-papers', pastPaperRoutes);
 app.use('/api/assignments', assignmentRoutes);
 app.use('/api/gdb-solutions', gdbSolutionRoutes);
 app.use('/api/upload', uploadRoutes);
+app.use('/api/posts', postRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/ext-installations', extInstallationRoutes);
 app.use('/api/releases', releaseRoutes);

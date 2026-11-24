@@ -262,6 +262,22 @@ exports.getPostsForReview = async (req, res, next) => {
     }
 };
 
+exports.getPostForAdminEdit = async (req, res, next) => {
+    try {
+        const post = await Post.findById(req.params.id);
+        if (!post) {
+            throw AppError.notFound('Post');
+        }
+
+        res.status(200).json({
+            status: 'success',
+            data: { post }
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
 // ================= RECORD VIEW =================
 exports.recordView = async (req, res, next) => {
     try {

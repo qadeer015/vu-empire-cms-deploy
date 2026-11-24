@@ -8,19 +8,7 @@ const app = new Framework();
 
 // Map of controller name -> module path
 const controllerMap = {
-    auth: "./auth_controller.mjs",
-    dashboard: "./dashboard_controller.mjs",
-    quiz: "./quiz_controller.mjs",
-    profile: "./profile_controller.mjs",
-    settings: "./settings_controller.mjs",
-    post: "./post_controller.mjs",
-    review: "./review_controller.mjs",
-    search: "./search_controller.mjs",
-    genie: "./genie_controller.mjs",
-    handouts: "./handouts_controller.mjs",
-    admin_courses: "./admin_courses_controller.mjs",
-    pastpaper: "./pastpaper_controller.mjs",
-    analytics: "./analytics_controller.mjs",
+    post: "./post_controller.mjs"
 };
 
 /**

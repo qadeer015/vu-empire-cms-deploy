@@ -95,7 +95,9 @@ router.post('/pastpapers/:id/delete', authenticate, authorize('admin'), AppContr
 
 // ── Posts (user-submitted content moderation & analytics) ──────────
 router.get('/posts', authenticate, authorize('admin'), AppController.adminPosts);
+router.get('/posts/new', authenticate, authorize('admin'), AppController.adminPostNew);
 router.get('/posts/:id', authenticate, authorize('admin'), AppController.adminPostShow);
+router.get('/posts/:id/edit', authenticate, authorize('admin'), AppController.adminPostEdit);
 router.post('/posts/:id/review', authenticate, authorize('admin'), AppController.adminPostReview);
 router.post('/posts/:id/delete', authenticate, authorize('admin'), AppController.adminPostDelete);
 

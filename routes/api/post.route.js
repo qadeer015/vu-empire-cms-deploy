@@ -8,13 +8,19 @@ const postValidation = require('../../validations/post.validation');
 
 router.route('/')
     .get(postController.getPosts)
-    .post(authenticate, authorize('admin', 'author'), validate(postValidation.create), postController.createPost);
+    .post(authenticate, authorize('admin'), validate(postValidation.create), postController.createPost);
 
 // Admin review queue
 router.get('/review/pending',
     authenticate,
     authorize('admin'),
     postController.getPostsForReview
+);
+
+router.get('/admin/:id',
+    authenticate,
+    authorize('admin'),
+    postController.getPostForAdminEdit
 );
 
 // Admin review action (publish / reject)
@@ -26,8 +32,8 @@ router.post('/:id/review',
 );
 
 router.route('/:id')
-    .patch(authenticate, authorize('admin', 'author'), validate(postValidation.update), postController.updatePost)
-    .delete(authenticate, authorize('admin', 'author'), postController.deletePost);
+    .patch(authenticate, authorize('admin'), validate(postValidation.update), postController.updatePost)
+    .delete(authenticate, authorize('admin'), postController.deletePost);
 
 router.route('/:slug')
     .get(postController.getPostBySlug);
