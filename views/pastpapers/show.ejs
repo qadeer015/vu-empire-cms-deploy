@@ -45,17 +45,17 @@
              </div>
              <div class="col-md-4">
                <p class="small text-muted mb-0">File Size</p>
-               <p class="fw-medium mb-0"><%= paper.fileSize ? paper.fileSize.toLocaleString() + ' bytes' : '-' %></p>
+               <p class="fw-medium mb-0"><%= paper.file && paper.file.fileSize ? Number(paper.file.fileSize).toLocaleString() + ' bytes' : '-' %></p>
              </div>
              <div class="col-md-4">
                <p class="small text-muted mb-0">Created</p>
                <p class="fw-medium mb-0"><%= paper.createdAt ? new Date(paper.createdAt).toLocaleDateString() : '-' %></p>
              </div>
              <div class="col-12">
-               <p class="small text-muted mb-1">File Path / URL</p>
-               <% if (paper.filePath) { %>
-               <a href="<%= paper.filePath %>" target="_blank" class="btn btn-primary btn-sm">
-                 <i class="bi bi-file-earmark-pdf me-1"></i> View Paper
+               <p class="small text-muted mb-1">File</p>
+               <% if (paper.file && paper.file.storageKey) { %>
+               <a href="/api/past-papers/<%= paper.id %>/download" class="btn btn-primary btn-sm">
+                 <i class="bi bi-file-earmark-pdf me-1"></i> Download <%= paper.file.originalFilename || 'Paper' %>
                </a>
                <% } else { %>
                <span class="text-muted">No file attached</span>
@@ -63,7 +63,10 @@
              </div>
              <div class="col-12">
                <p class="small text-muted mb-1">Original Filename</p>
-               <p class="fw-medium mb-0"><%= paper.originalFilename || '-' %></p>
+               <p class="fw-medium mb-0"><%= paper.file ? paper.file.originalFilename : '-' %></p>
+               <% if (paper.file) { %>
+               <p class="small text-muted mb-0">Storage provider: <%= paper.file.storageProvider %></p>
+               <% } %>
              </div>
            </div>
          </div>

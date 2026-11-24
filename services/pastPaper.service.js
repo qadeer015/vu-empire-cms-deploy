@@ -56,18 +56,21 @@ class PastPaperService {
                 `SELECT
                     pp.*,
                     c.courseCode,
-                    c.courseName
+                    c.courseName,
+                    ${PastPaper.fileDetailsSelect()}
                 FROM past_papers pp
                 LEFT JOIN courses c ON pp.courseId = c.courseId
+                LEFT JOIN files f ON pp.fileId = f.id
                 ${whereClause}
                 ORDER BY pp.year DESC, pp.createdAt DESC`,
                 params
             );
+            const papersWithFileDetails = PastPaper.withFileDetails(rows);
 
             // Group rows by courseId
             const groupedPapers = [];
             const map = new Map();
-            for (const paper of rows) {
+            for (const paper of papersWithFileDetails) {
                 const key = paper.courseId;
                 if (!map.has(key)) {
                     const item = {
@@ -102,9 +105,11 @@ class PastPaperService {
                 `SELECT
                     pp.*,
                     c.courseCode,
-                    c.courseName
+                    c.courseName,
+                    ${PastPaper.fileDetailsSelect()}
                 FROM past_papers pp
                 LEFT JOIN courses c ON pp.courseId = c.courseId
+                LEFT JOIN files f ON pp.fileId = f.id
                 ${whereClause}
                 ORDER BY pp.createdAt DESC
                 LIMIT ?
@@ -112,7 +117,7 @@ class PastPaperService {
                 [...params, parseInt(limit), parseInt(offset)]
             );
 
-            papers = rows;
+            papers = PastPaper.withFileDetails(rows);
 
             const [[{ count }]] = await db.query(
                 `SELECT COUNT(*) AS count FROM past_papers pp LEFT JOIN courses c ON pp.courseId = c.courseId ${whereClause}`,
@@ -172,17 +177,20 @@ class PastPaperService {
                 `SELECT
                     pp.*,
                     c.courseCode,
-                    c.courseName
+                    c.courseName,
+                    ${PastPaper.fileDetailsSelect()}
                 FROM past_papers pp
                 LEFT JOIN courses c ON pp.courseId = c.courseId
+                LEFT JOIN files f ON pp.fileId = f.id
                 ${whereClause}
                 ORDER BY pp.year DESC, pp.createdAt DESC`,
                 params
             );
+            const papersWithFileDetails = PastPaper.withFileDetails(rows);
 
             const groupedPapers = [];
             const map = new Map();
-            for (const paper of rows) {
+            for (const paper of papersWithFileDetails) {
                 const key = paper.courseId;
                 if (!map.has(key)) {
                     const item = {
@@ -215,9 +223,11 @@ class PastPaperService {
                 `SELECT
                     pp.*,
                     c.courseCode,
-                    c.courseName
+                    c.courseName,
+                    ${PastPaper.fileDetailsSelect()}
                 FROM past_papers pp
                 LEFT JOIN courses c ON pp.courseId = c.courseId
+                LEFT JOIN files f ON pp.fileId = f.id
                 ${whereClause}
                 ORDER BY pp.createdAt DESC
                 LIMIT ?
@@ -231,7 +241,7 @@ class PastPaperService {
             );
 
             return {
-                papers: rows,
+                papers: PastPaper.withFileDetails(rows),
                 pagination: {
                     page,
                     limit,

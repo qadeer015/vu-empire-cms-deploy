@@ -142,10 +142,11 @@
           </span>
         </td>
         <td>
-          <% if (p.filePath) { %>
-          <a href="<%= p.filePath %>" target="_blank" class="btn btn-sm btn-outline-secondary">
+          <% if (p.file && p.file.storageKey) { %>
+          <a href="/api/past-papers/<%= p.id %>/download" class="btn btn-sm btn-outline-secondary" title="Download <%= p.file.originalFilename || 'past paper' %>">
             <i class="bi bi-file-earmark-pdf"></i>
           </a>
+          <small class="d-block text-muted"><%= p.file.originalFilename || 'Attached file' %></small>
           <% } else { %>
           <span class="text-muted">-</span>
           <% } %>

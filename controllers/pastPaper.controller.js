@@ -2,6 +2,33 @@
 const PastPaperService = require('../services/pastPaper.service');
 const AppError = require('../utils/AppError');
 
+function getDownloadExtension(file, responseMimeType) {
+    if (file.fileExtension) {
+        const extension = String(file.fileExtension).replace(/^\./, '').toLowerCase();
+        if (/^[a-z0-9]{1,20}$/.test(extension)) return extension;
+    }
+
+    const mimeType = String(file.mimeType || responseMimeType || '').split(';')[0].trim().toLowerCase();
+    const mimeExtensions = {
+        'application/pdf': 'pdf',
+        'application/msword': 'doc',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx'
+    };
+
+    return mimeExtensions[mimeType] || 'pdf';
+}
+
+function getDownloadFilename(file, paperId, responseMimeType) {
+    let filename = String(file.originalFilename || `past-paper-${paperId}`).trim();
+    const currentExtension = filename.split(/[\\/]/).pop().match(/\.[^.]+$/)?.[0];
+
+    if (!currentExtension) {
+        filename += `.${getDownloadExtension(file, responseMimeType)}`;
+    }
+
+    return filename.replace(/[\\/\r\n"]/g, '_');
+}
+
 class PastPaperController {
     static async getAll(req, res, next) {
         try {
@@ -62,30 +89,50 @@ class PastPaperController {
                 return next(AppError.notFound('Past paper not found'));
             }
 
-            if (!paper.filePath) {
+            const file = paper.file;
+            if (!file || !file.storageKey) {
                 return next(AppError.badRequest('No file available for this past paper'));
+            }
+
+            let fileUrl;
+            if (file.storageProvider === 'gdrive') {
+                fileUrl = `https://drive.google.com/uc?export=download&id=${encodeURIComponent(file.storageKey)}`;
+            } else if (file.storageProvider === 'cloudinary') {
+                const cloudinary = require('../config/cloudinary');
+                fileUrl = cloudinary.url(file.storageKey, {
+                    secure: true,
+                    format: file.fileExtension || undefined
+                });
+            } else if (/^https?:\/\//i.test(file.storageKey)) {
+                fileUrl = file.storageKey;
+            } else {
+                return next(AppError.badRequest(`Downloads for ${file.storageProvider} files are not configured`));
             }
 
             // Proxy the file through the server to ensure download headers are respected
             try {
-                const response = await fetch(paper.filePath);
+                const response = await fetch(fileUrl);
                 
                 if (!response.ok) {
                     throw new Error('Failed to fetch file from storage');
                 }
 
+                const responseMimeType = response.headers.get('content-type') || null;
+                if (responseMimeType && responseMimeType.toLowerCase().startsWith('text/html')) {
+                    throw new Error('Storage returned an HTML page instead of the file');
+                }
+
                 const buffer = Buffer.from(await response.arrayBuffer());
-                
-                res.setHeader('Content-Type', 'application/pdf');
-                res.setHeader('Content-Disposition', `attachment; filename="past-paper-${paper.id}.pdf"`);
+
+                const filename = getDownloadFilename(file, paper.id, responseMimeType);
+                res.setHeader('Content-Type', file.mimeType || responseMimeType || 'application/pdf');
+                res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
                 res.setHeader('Content-Length', buffer.length);
                 
                 res.send(buffer);
             } catch (fetchErr) {
                 console.error('Download proxy error:', fetchErr);
-                // Fallback: redirect directly
-                res.setHeader('Content-Disposition', `attachment; filename="past-paper-${paper.id}.pdf"`);
-                res.redirect(paper.filePath);
+                res.redirect(fileUrl);
             }
         } catch (err) {
             next(err);
@@ -103,6 +150,7 @@ class PastPaperController {
 
             const data = {
                 ...req.body,
+                fileId: req.body.fileId || null,
                 status: incomingStatus,
                 authorId: req.user.id
             };
@@ -200,34 +248,6 @@ class PastPaperController {
 
             const { courseId, year, type, semester, status } = req.body;
 
-            let storageProvider = 'gdrive';
-            let storageKey = null;
-            let filePath = null;
-
-            // Upload to Cloudinary as fallback (simpler than Google Drive)
-            try {
-                const cloudinary = require('cloudinary').v2;
-                if (cloudinary.config().cloud_name) {
-                    const result = await new Promise((resolve, reject) => {
-                        cloudinary.uploader.upload_stream(
-                            { resource_type: 'auto', folder: 'past-papers' },
-                            (err, res) => err ? reject(err) : resolve(res)
-                        ).end(req.file.buffer);
-                    });
-
-                    storageProvider = 'cloudinary';
-                    storageKey = result.public_id;
-                    filePath = result.secure_url;
-                }
-            } catch (cErr) {
-                console.error('[upload] Cloudinary upload failed:', cErr.message);
-                return next(AppError.badRequest('File upload failed: ' + cErr.message));
-            }
-
-            if (!filePath) {
-                return next(AppError.badRequest('No file storage configured'));
-            }
-
             // Validate status
             const allowedStatus = ['pending', 'draft', 'publish'];
             const incomingStatus = (status || 'pending').toLowerCase();
@@ -236,17 +256,16 @@ class PastPaperController {
                 return next(AppError.badRequest('Invalid status. Only pending, draft, and publish are allowed.'));
             }
 
+            const { fileId } = await require('../services/fileUploadService')
+                .uploadFileAndSave(req.file, req.user.id, 'cloudinary');
+
             // Create DB record
             const paper = await PastPaperService.create({
                 courseId,
                 year: parseInt(year),
                 type: type || null,
                 semester: semester || null,
-                filePath,
-                storageProvider,
-                storageKey,
-                originalFilename: req.file.originalname,
-                fileSize: req.file.size,
+                fileId,
                 status: incomingStatus,
                 authorId: req.user.id
             });

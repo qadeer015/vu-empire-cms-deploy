@@ -352,14 +352,10 @@ class AppController {
             const search = req.query.q || '';
             const handout = req.query.handout || 'all';
 
-            console.log('COURSES FILTER:', { search, handout, page, limit, offset });
-
             const [courses, total] = await Promise.all([
                 Course.findAllWithFilters({ search, handout, limit, offset }),
                 Course.countAllWithFilters({ search, handout })
             ]);
-
-            console.log('COURSES RESULT:', { total, count: courses.length });
 
             renderAdmin(res, 'courses/index', {
                 page: 'courses',
@@ -1288,7 +1284,7 @@ class AppController {
                 PastPaper.getAllWithFilters({ search, type, semester, status, limit, offset }),
                 PastPaper.countAllWithFilters({ search, type, semester, status })
             ]);
-
+            
             renderAdmin(res, 'pastpapers/index', {
                 page: 'past-papers',
                 papers,
@@ -1328,7 +1324,7 @@ class AppController {
 
     static async adminPastPaperCreate(req, res) {
         try {
-            const { courseId, year, type, semester, filePath, originalFilename, fileSize, status } = req.body;
+            const { courseId, year, type, semester, fileId, status } = req.body;
 
             if (!courseId) {
                 return res.redirect('/pastpapers/new');
@@ -1339,11 +1335,7 @@ class AppController {
                 year: parseInt(year) || new Date().getFullYear(),
                 type: type || null,
                 semester: semester || null,
-                filePath: filePath || null,
-                storageProvider: 'gdrive',
-                storageKey: null,
-                originalFilename: originalFilename || null,
-                fileSize: fileSize ? parseInt(fileSize) : null,
+                fileId: fileId ? parseInt(fileId, 10) : null,
                 status: status || 'draft',
                 authorId: req.user.id
             });

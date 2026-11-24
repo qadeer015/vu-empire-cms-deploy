@@ -64,16 +64,26 @@
               </select>
             </div>
             <div class="col-12">
-              <label class="form-label fw-bold">File Path / URL</label>
-              <input type="text" class="form-control" name="filePath" value="<%= paper && paper.filePath ? paper.filePath : '' %>" placeholder="Google Drive URL or file URL">
+              <label class="form-label fw-bold">Attached File</label>
+              <% if (paper && paper.file) { %>
+              <div class="d-flex flex-column align-items-start gap-1">
+                <span><%= paper.file.originalFilename || 'File record #' + paper.file.id %></span>
+                <small class="text-muted">
+                  <%= paper.file.storageProvider %>
+                  <% if (paper.file.fileSize) { %>&middot; <%= Number(paper.file.fileSize).toLocaleString() %> bytes<% } %>
+                </small>
+                <a href="/api/past-papers/<%= paper.id %>/download" class="btn btn-sm btn-outline-secondary">
+                  <i class="bi bi-download"></i> Download current file
+                </a>
+              </div>
+              <% } else { %>
+              <span class="text-muted">No file attached</span>
+              <% } %>
             </div>
-            <div class="col-md-6">
-              <label class="form-label fw-bold">Original Filename</label>
-              <input type="text" class="form-control" name="originalFilename" value="<%= paper && paper.originalFilename ? paper.originalFilename : '' %>" placeholder="e.g. CS201-Finalterm-2024.pdf">
-            </div>
-            <div class="col-md-6">
-              <label class="form-label fw-bold">File Size (bytes)</label>
-              <input type="number" class="form-control" name="fileSize" value="<%= paper && paper.fileSize ? paper.fileSize : '' %>">
+            <div class="col-12">
+              <label class="form-label fw-bold" for="fileIdInput">File Record ID</label>
+              <input type="number" class="form-control" id="fileIdInput" name="fileId" min="1" value="<%= paper && paper.fileId ? paper.fileId : '' %>" placeholder="ID from the files table">
+              <div class="form-text">Set an existing files table ID, or leave blank for no attachment.</div>
             </div>
           </div>
 

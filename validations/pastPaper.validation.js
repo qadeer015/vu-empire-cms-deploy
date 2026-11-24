@@ -5,7 +5,6 @@ const validate = require('../middlewares/validate');
 const ALLOWED_TYPES = ['midterm', 'finalterm'];
 const ALLOWED_SEMESTERS = ['spring', 'fall'];
 const ALLOWED_STATUSES = ['draft', 'publish', 'pending'];
-const ALLOWED_STORAGE_PROVIDERS = ['gdrive', 'local', 's3', 'cloudinary'];
 
 const pastPaperValidation = {
 
@@ -32,19 +31,7 @@ const pastPaperValidation = {
             .messages({
                 'any.only': `Semester must be one of: ${ALLOWED_SEMESTERS.join(', ')}`
             }),
-        filePath: Joi.string().required().messages({
-            'any.required': 'File path is required',
-            'string.empty': 'File path cannot be empty'
-        }),
-        storageProvider: Joi.string()
-            .valid(...ALLOWED_STORAGE_PROVIDERS)
-            .default('gdrive')
-            .messages({
-                'any.only': `Storage provider must be one of: ${ALLOWED_STORAGE_PROVIDERS.join(', ')}`
-            }),
-        storageKey: Joi.string().allow(null, '').optional(),
-        originalFilename: Joi.string().optional(),
-        fileSize: Joi.number().integer().min(0).optional(),
+        fileId: Joi.number().integer().positive().allow(null).optional(),
         status: Joi.string()
             .valid(...ALLOWED_STATUSES)
             .default('draft')
@@ -73,16 +60,7 @@ const pastPaperValidation = {
             .messages({
                 'any.only': `Semester must be one of: ${ALLOWED_SEMESTERS.join(', ')}`
             }),
-        filePath: Joi.string().optional(),
-        storageProvider: Joi.string()
-            .valid(...ALLOWED_STORAGE_PROVIDERS)
-            .optional()
-            .messages({
-                'any.only': `Storage provider must be one of: ${ALLOWED_STORAGE_PROVIDERS.join(', ')}`
-            }),
-        storageKey: Joi.string().allow(null, '').optional(),
-        originalFilename: Joi.string().optional(),
-        fileSize: Joi.number().integer().min(0).optional(),
+        fileId: Joi.number().integer().positive().allow(null).optional(),
         status: Joi.string()
             .valid(...ALLOWED_STATUSES)
             .optional()

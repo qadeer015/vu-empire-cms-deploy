@@ -2,9 +2,63 @@ const db = require('../config/db');
 const cache = require('../services/cacheService');
 const TTL = require('../config/cacheTTL');
 
+const FILE_DETAILS_SELECT = `
+    f.id AS fileDetailId,
+    f.originalFilename AS fileOriginalFilename,
+    f.storageProvider AS fileStorageProvider,
+    f.storageKey AS fileStorageKey,
+    f.mimeType AS fileMimeType,
+    f.fileExtension AS fileFileExtension,
+    f.fileSize AS fileFileSize,
+    f.createdAt AS fileCreatedAt,
+    f.updatedAt AS fileUpdatedAt`;
+
 class PastPaper {
+    static fileDetailsSelect() {
+        return FILE_DETAILS_SELECT;
+    }
+
+    static withFileDetails(rows) {
+        const attach = row => {
+            if (!row) return row;
+
+            const {
+                fileDetailId,
+                fileOriginalFilename,
+                fileStorageProvider,
+                fileStorageKey,
+                fileMimeType,
+                fileFileExtension,
+                fileFileSize,
+                fileCreatedAt,
+                fileUpdatedAt,
+                ...paper
+            } = row;
+
+            return {
+                ...paper,
+                file: fileDetailId ? {
+                    id: fileDetailId,
+                    originalFilename: fileOriginalFilename,
+                    storageProvider: fileStorageProvider,
+                    storageKey: fileStorageKey,
+                    mimeType: fileMimeType,
+                    fileExtension: fileFileExtension,
+                    fileSize: fileFileSize,
+                    createdAt: fileCreatedAt,
+                    updatedAt: fileUpdatedAt
+                } : null
+            };
+        };
+
+        return Array.isArray(rows) ? rows.map(attach) : attach(rows);
+    }
+
     static async _invalidateCaches(courseId) {
-        if (courseId) await cache.del(`pastPaper:course:${courseId}`);
+        if (courseId) {
+            await cache.del(`pastPaper:course:${courseId}`);
+            await cache.del(`pastPaper:course:v2:${courseId}`);
+        }
         await cache.delByPattern('pastPapers:*');
         await cache.delByPattern('dashboard:*');
     }
@@ -15,11 +69,7 @@ class PastPaper {
             year,
             type,
             semester,
-            filePath,
-            storageProvider = 'gdrive',
-            storageKey = null,
-            originalFilename,
-            fileSize,
+            fileId = null,
             status = 'publish',
             authorId
         } = data;
@@ -31,27 +81,19 @@ class PastPaper {
                 year,
                 type,
                 semester,
-                filePath,
-                storageProvider,
-                storageKey,
-                originalFilename,
-                fileSize,
                 status,
-                authorId
+                authorId,
+                fileId
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            VALUES (?, ?, ?, ?, ?, ?, ?)`,
             [
                 courseId,
                 year,
                 type,
                 semester,
-                filePath,
-                storageProvider,
-                storageKey,
-                originalFilename,
-                fileSize,
                 status,
-                authorId
+                authorId,
+                fileId || null
             ]
         );
 
@@ -142,48 +184,54 @@ class PastPaper {
             `SELECT
                 pp.*,
                 c.courseCode,
-                c.courseName
+                c.courseName,
+                ${FILE_DETAILS_SELECT}
             FROM past_papers pp
             LEFT JOIN courses c ON pp.courseId = c.courseId
+            LEFT JOIN files f ON pp.fileId = f.id
             WHERE pp.id = ?`,
             [id]
         );
 
-        return rows[0] || null;
+        return this.withFileDetails(rows[0] || null);
     }
 
     static async getByCourse(courseId) {
-        const cacheKey = `pastPaper:course:${courseId}`;
+        const cacheKey = `pastPaper:course:v2:${courseId}`;
 
         return cache.remember(cacheKey, TTL.PASTPAPERS, async () => {
             const [rows] = await db.query(
                 `SELECT
                     pp.*,
                     c.courseCode,
-                    c.courseName
+                    c.courseName,
+                    ${FILE_DETAILS_SELECT}
                 FROM past_papers pp
                 LEFT JOIN courses c ON pp.courseId = c.courseId
+                LEFT JOIN files f ON pp.fileId = f.id
                 WHERE pp.courseId = ?
                 ORDER BY pp.year DESC,
                          pp.createdAt DESC`,
                 [courseId]
             );
 
-            return rows;
+            return this.withFileDetails(rows);
         });
     }
 
     static async getMarketplace(limit = 25, offset = 0) {
-        const cacheKey = `pastPapers:marketplace:${limit}:${offset}`;
+        const cacheKey = `pastPapers:marketplace:v2:${limit}:${offset}`;
 
         return cache.remember(cacheKey, TTL.PASTPAPERS, async () => {
             const [rows] = await db.query(
                 `SELECT
                     pp.*,
                     c.courseCode,
-                    c.courseName
+                    c.courseName,
+                    ${FILE_DETAILS_SELECT}
                 FROM past_papers pp
                 LEFT JOIN courses c ON pp.courseId = c.courseId
+                LEFT JOIN files f ON pp.fileId = f.id
                 WHERE pp.status='publish'
                 ORDER BY pp.createdAt DESC
                 LIMIT ?
@@ -191,7 +239,7 @@ class PastPaper {
                 [parseInt(limit), parseInt(offset)]
             );
 
-            return rows;
+            return this.withFileDetails(rows);
         });
     }
 
@@ -200,16 +248,18 @@ class PastPaper {
             `SELECT
                 pp.*,
                 c.courseCode,
-                c.courseName
+                c.courseName,
+                ${FILE_DETAILS_SELECT}
             FROM past_papers pp
             LEFT JOIN courses c ON pp.courseId = c.courseId
+            LEFT JOIN files f ON pp.fileId = f.id
             ORDER BY pp.createdAt DESC
             LIMIT ?
             OFFSET ?`,
             [parseInt(limit), parseInt(offset)]
         );
 
-        return rows;
+        return this.withFileDetails(rows);
     }
 
     static async getAllWithFilters({ search, type, semester, status, limit = 20, offset = 0 } = {}) {
@@ -237,16 +287,18 @@ class PastPaper {
         }
 
         const whereClause = conditions.length ? 'WHERE ' + conditions.join(' AND ') : '';
-        const cacheKey = `pastPapers:filtered:${search}:${type}:${semester}:${status}:${limit}:${offset}`;
+        const cacheKey = `pastPapers:filtered:v2:${search}:${type}:${semester}:${status}:${limit}:${offset}`;
 
         return cache.remember(cacheKey, TTL.PASTPAPERS, async () => {
             const [rows] = await db.query(
                 `SELECT
                     pp.*,
                     c.courseCode,
-                    c.courseName
+                    c.courseName,
+                    ${FILE_DETAILS_SELECT}
                 FROM past_papers pp
                 LEFT JOIN courses c ON pp.courseId = c.courseId
+                LEFT JOIN files f ON pp.fileId = f.id
                 ${whereClause}
                 ORDER BY pp.createdAt DESC
                 LIMIT ?
@@ -254,7 +306,7 @@ class PastPaper {
                 [...params, parseInt(limit), parseInt(offset)]
             );
 
-            return rows;
+            return this.withFileDetails(rows);
         });
     }
 
@@ -311,11 +363,7 @@ class PastPaper {
             'year',
             'type',
             'semester',
-            'filePath',
-            'storageProvider',
-            'storageKey',
-            'originalFilename',
-            'fileSize',
+            'fileId',
             'status',
             'authorId'
         ];
@@ -326,7 +374,7 @@ class PastPaper {
         for (const key of allowed) {
             if (updates[key] !== undefined) {
                 fields.push(`${key}=?`);
-                values.push(updates[key]);
+                values.push(key === 'fileId' && updates[key] === '' ? null : updates[key]);
             }
         }
 
@@ -370,9 +418,11 @@ class PastPaper {
             `SELECT
                 pp.*,
                 c.courseCode,
-                c.courseName
+                c.courseName,
+                ${FILE_DETAILS_SELECT}
             FROM past_papers pp
             LEFT JOIN courses c ON pp.courseId=c.courseId
+            LEFT JOIN files f ON pp.fileId = f.id
             WHERE
                 (
                     c.courseCode LIKE ?
@@ -389,7 +439,7 @@ class PastPaper {
             ]
         );
 
-        return rows;
+        return this.withFileDetails(rows);
     }
 }
 
