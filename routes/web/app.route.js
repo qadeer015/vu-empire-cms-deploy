@@ -5,6 +5,7 @@ const AppController = require('../../controllers/app.controller');
 const AnalyticsController = require('../../controllers/analytics.controller');
 const ExtInstallationController = require('../../controllers/extInstallationController');
 const ReleaseController = require('../../controllers/release.controller');
+const TickerMessageController = require('../../controllers/tickerMessage.controller');
 const { authenticate } = require('../../middlewares/authenticate');
 const { authorize } = require('../../middlewares/authorize');
 const multer = require('multer');
@@ -113,5 +114,14 @@ router.post('/releases', authenticate, authorize('admin'), ReleaseController.adm
 router.get('/releases/:id/edit', authenticate, authorize('admin'), ReleaseController.adminEdit);
 router.post('/releases/:id', authenticate, authorize('admin'), ReleaseController.adminUpdate);
 router.post('/releases/:id/delete', authenticate, authorize('admin'), ReleaseController.adminDelete);
+
+// ── Ticker Messages CRUD ────────────────────────────────────────────
+router.get('/ticker-messages', authenticate, authorize('admin'), TickerMessageController.adminList);
+router.get('/ticker-messages/new', authenticate, authorize('admin'), TickerMessageController.adminNew);
+router.post('/ticker-messages', authenticate, authorize('admin'), TickerMessageController.adminCreate);
+router.post('/ticker-messages/reorder', authenticate, authorize('admin'), TickerMessageController.adminReorder);
+router.get('/ticker-messages/:id/edit', authenticate, authorize('admin'), TickerMessageController.adminEdit);
+router.post('/ticker-messages/:id', authenticate, authorize('admin'), TickerMessageController.adminUpdate);
+router.post('/ticker-messages/:id/delete', authenticate, authorize('admin'), TickerMessageController.adminDelete);
 
 module.exports = router;

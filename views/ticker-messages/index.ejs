@@ -1,0 +1,141 @@
+<div class="container-fluid">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h1 class="h3 mb-1">Ticker Messages</h1>
+      <p class="text-muted mb-0">Manage the messages displayed in the site ticker.</p>
+    </div>
+    <a href="/ticker-messages/new" class="btn btn-primary">
+      <i class="bi bi-plus-lg"></i> New Message
+    </a>
+  </div>
+  <%- include('../partials/_breadcrumb') %>
+
+  <% if (tickerMessages.length) { %>
+    <div class="card border-0 shadow-sm">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Message</th>
+              <th class="text-center">Position</th>
+              <th>Status</th>
+              <th>Updated</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tickerMessageRows">
+            <% tickerMessages.forEach((tickerMessage, index) => { %>
+              <tr data-id="<%= tickerMessage.id %>">
+                <td class="text-break"><%= tickerMessage.message %></td>
+                <td>
+                  <div class="d-flex justify-content-center align-items-center gap-1">
+                    <span class="order-number"><%= index + 1 %></span>
+                    <button type="button" class="btn btn-outline-secondary btn-sm move-up"
+                      title="Move up" aria-label="Move up">
+                      <i class="bi bi-arrow-up"></i>
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm move-down"
+                      title="Move down" aria-label="Move down">
+                      <i class="bi bi-arrow-down"></i>
+                    </button>
+                  </div>
+                </td>
+                <td>
+                  <span class="badge bg-<%= tickerMessage.active ? 'success' : 'secondary' %>">
+                    <%= tickerMessage.active ? 'Active' : 'Inactive' %>
+                  </span>
+                </td>
+                <td class="text-muted small">
+                  <%= tickerMessage.updatedAt ? new Date(tickerMessage.updatedAt).toLocaleString() : '—' %>
+                </td>
+                <td>
+                  <div class="d-flex justify-content-end gap-2">
+                    <a href="/ticker-messages/<%= tickerMessage.id %>/edit" class="btn btn-sm btn-outline-primary">
+                      <i class="bi bi-pencil"></i> Edit
+                    </a>
+                    <form action="/ticker-messages/<%= tickerMessage.id %>/delete" method="POST"
+                      onsubmit="return confirm('Delete this ticker message?')">
+                      <button type="submit" class="btn btn-sm btn-outline-danger">
+                        <i class="bi bi-trash"></i> Delete
+                      </button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p id="tickerMessageOrderStatus" class="small text-muted mt-2" role="status" aria-live="polite"></p>
+  <% } else { %>
+    <div class="card border-0 shadow-sm">
+      <div class="card-body text-center py-5">
+        <i class="bi bi-megaphone display-4 text-muted"></i>
+        <h2 class="h5 mt-3">No ticker messages yet</h2>
+        <p class="text-muted">Create a message to display in the site ticker.</p>
+        <a href="/ticker-messages/new" class="btn btn-primary">Create message</a>
+      </div>
+    </div>
+  <% } %>
+</div>
+
+<script>
+  (function () {
+    const rows = document.getElementById('tickerMessageRows');
+    if (!rows) return;
+
+    const status = document.getElementById('tickerMessageOrderStatus');
+    let saving = false;
+
+    function updateControls() {
+      Array.from(rows.rows).forEach(function (row, index, allRows) {
+        row.querySelector('.move-up').disabled = saving || index === 0;
+        row.querySelector('.move-down').disabled = saving || index === allRows.length - 1;
+        row.querySelector('.order-number').textContent = index + 1;
+      });
+    }
+
+    rows.addEventListener('click', async function (event) {
+      const button = event.target.closest('.move-up, .move-down');
+      if (!button || saving) return;
+
+      const row = button.closest('tr');
+      const neighbor = button.classList.contains('move-up')
+        ? row.previousElementSibling
+        : row.nextElementSibling;
+      if (!neighbor) return;
+
+      if (button.classList.contains('move-up')) {
+        rows.insertBefore(row, neighbor);
+      } else {
+        rows.insertBefore(neighbor, row);
+      }
+
+      saving = true;
+      status.textContent = 'Saving order...';
+      updateControls();
+
+      try {
+        const response = await fetch('/ticker-messages/reorder', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ids: Array.from(rows.rows, function (item) { return item.dataset.id; }) })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+          throw new Error(result.message || 'Unable to save ticker message order.');
+        }
+        status.textContent = 'Order saved.';
+      } catch (error) {
+        status.textContent = error.message || 'Unable to save ticker message order. Refresh the page to try again.';
+        window.setTimeout(function () { window.location.reload(); }, 1500);
+      } finally {
+        saving = false;
+        updateControls();
+      }
+    });
+
+    updateControls();
+  })();
+</script>

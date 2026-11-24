@@ -1,0 +1,51 @@
+<div class="container-fluid">
+  <div class="mb-4">
+    <h1 class="h3 mb-1"><%= mode === 'new' ? 'New Ticker Message' : 'Edit Ticker Message' %></h1>
+    <p class="text-muted mb-0">Set the message, visibility, and display order.</p>
+  </div>
+  <%- include('../partials/_breadcrumb') %>
+
+  <% if (errors.length) { %>
+    <div class="alert alert-danger" role="alert">
+      <ul class="mb-0">
+        <% errors.forEach((error) => { %><li><%= error %></li><% }); %>
+      </ul>
+    </div>
+  <% } %>
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-body">
+      <form action="<%= mode === 'new' ? '/ticker-messages' : `/ticker-messages/${tickerMessage.id}` %>" method="POST">
+        <div class="mb-3">
+          <label for="message" class="form-label fw-semibold">Message</label>
+          <input id="message" name="message" class="form-control" value="<%= tickerMessage.message || '' %>"
+            maxlength="255" required>
+          <div class="form-text">Maximum 255 characters.</div>
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <label for="sortOrder" class="form-label fw-semibold">Sort order</label>
+            <input id="sortOrder" name="sortOrder" type="number" step="1" class="form-control"
+              value="<%= tickerMessage.sortOrder ?? 0 %>" required>
+            <div class="form-text">Lower numbers appear first.</div>
+          </div>
+          <div class="col-md-6 d-flex align-items-center">
+            <div class="form-check mt-3">
+              <input id="active" name="active" type="checkbox" class="form-check-input" value="1"
+                <%= tickerMessage.active === undefined || tickerMessage.active ? 'checked' : '' %>>
+              <label for="active" class="form-check-label">Show this message in the ticker</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-primary">
+            <i class="bi bi-check-lg"></i> <%= mode === 'new' ? 'Create message' : 'Save message' %>
+          </button>
+          <a href="/ticker-messages" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
