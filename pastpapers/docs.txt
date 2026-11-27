@@ -1,0 +1,12 @@
+//  Skipped 6 rows because the course was not found: EDU304, EDU404, EDU433, EDU705.
+Skipped 8 rows because the course was not found: ISL201, ISL202, IT601.
+Skipped 22 rows because the course was not found: MTH104, MTH304, MTH403, MTH404, MTH405, MTH623, MTH643, MTH646, MTH647.
+Skipped 17 rows because the course was not found: ENG520, ENG521, ENG522, ENG524, ENG529.
+
+/////////
+mid
+
+Skipped 2 rows because the course was not found: CS621, CS636.
+
+mid combined
+Skipped 1 row because the course was not found: ECO603.
