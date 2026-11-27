@@ -1,3 +1,6 @@
 .env
 node_modules/
 data/
+public/assets/dist/css/bundle.css
+public/assets/dist/css/fonts/bootstrap-icons-*
+public/assets/dist/js/bundle.js

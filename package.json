@@ -6,6 +6,8 @@
   "scripts": {
     "start": "node server.js",
     "dev": "npx nodemon server.js",
+    "build": "node scripts/build-assets.js",
+    "vercel-build": "npm run build",
     "db:create": "node scripts/db-create.js",
     "db:migrate": "node scripts/db-migrate.js",
     "db:seed": "node scripts/db-seed.js"
@@ -48,5 +50,8 @@
     "rate-limiter-flexible": "^9.1.0",
     "slugify": "^1.6.9",
     "svg-to-pdfkit": "^0.1.8"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
   }
 }
