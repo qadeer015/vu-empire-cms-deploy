@@ -17,7 +17,7 @@ CREATE TABLE `schema_migrations` (
   `applied_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_schema_migrations_version` (`version`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Table: assignments
 CREATE TABLE `assignments` (
@@ -28,17 +28,13 @@ CREATE TABLE `assignments` (
   `type` enum('inline','file') NOT NULL DEFAULT 'inline',
   `dueDate` datetime DEFAULT NULL,
   `solution` text,
-  `storageProvider` enum('local','s3','gdrive','cloudinary') NOT NULL DEFAULT 's3',
-  `storageKey` varchar(500) DEFAULT NULL,
-  `previewStorageKey` varchar(500) DEFAULT NULL COMMENT 'pre-generated 25% preview asset, separate object from full file',
   `isPaid` tinyint(1) NOT NULL DEFAULT '0',
   `price` decimal(10,2) DEFAULT NULL,
   `currency` varchar(3) DEFAULT 'PKR',
-  `solutionType` enum('text','file') DEFAULT NULL,
-  `solutionText` text,
-  `solutionFilePath` varchar(500) DEFAULT NULL,
   `status` enum('draft','pending','publish','closed') DEFAULT 'draft',
   `authorId` bigint unsigned NOT NULL,
+  `assignmentFileId` bigint unsigned DEFAULT NULL,
+  `solutionFileId` bigint unsigned DEFAULT NULL,
   `createdAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updatedAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `deletedAt` timestamp NULL DEFAULT NULL,
@@ -47,9 +43,13 @@ CREATE TABLE `assignments` (
   KEY `idx_authorId` (`authorId`),
   KEY `idx_assignments_isPaid` (`isPaid`),
   KEY `fk_assignments_course` (`courseId`),
+  KEY `fk_assign_file` (`assignmentFileId`),
+  KEY `fk_assign_solution_file` (`solutionFileId`),
   CONSTRAINT `assignments_ibfk_1` FOREIGN KEY (`authorId`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_assign_file` FOREIGN KEY (`assignmentFileId`) REFERENCES `files` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_assign_solution_file` FOREIGN KEY (`solutionFileId`) REFERENCES `files` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_assignments_course` FOREIGN KEY (`courseId`) REFERENCES `courses` (`courseId`) ON DELETE RESTRICT ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=21 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- Table: cms_jobs
 CREATE TABLE `cms_jobs` (
@@ -91,7 +91,7 @@ CREATE TABLE `comments` (
   KEY `userId` (`userId`),
   CONSTRAINT `comments_ibfk_1` FOREIGN KEY (`postId`) REFERENCES `posts` (`id`) ON DELETE CASCADE,
   CONSTRAINT `comments_ibfk_2` FOREIGN KEY (`userId`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=26 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=28 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- Table: courses
 CREATE TABLE `courses` (
@@ -105,7 +105,7 @@ CREATE TABLE `courses` (
   `slug` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`courseId`),
   UNIQUE KEY `uq_courses_courseCode` (`courseCode`)
-) ENGINE=InnoDB AUTO_INCREMENT=120822 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=120819 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Table: email_verification_tokens
 CREATE TABLE `email_verification_tokens` (
@@ -151,7 +151,28 @@ CREATE TABLE `feedback` (
   KEY `idx_feedback_userId` (`userId`),
   CONSTRAINT `fk_feedback_userId` FOREIGN KEY (`userId`) REFERENCES `users` (`id`) ON DELETE CASCADE,
   CONSTRAINT `chk_rating` CHECK ((`rating` between 1 and 5))
-) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table: files
+CREATE TABLE `files` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `originalFilename` varchar(255) NOT NULL,
+  `storageProvider` enum('local','s3','gdrive','cloudinary') NOT NULL DEFAULT 'gdrive',
+  `storageKey` varchar(500) NOT NULL,
+  `mimeType` varchar(150) DEFAULT NULL,
+  `fileExtension` varchar(20) DEFAULT NULL,
+  `fileSize` bigint unsigned DEFAULT NULL,
+  `checksum` varchar(64) DEFAULT NULL,
+  `authorId` bigint unsigned NOT NULL,
+  `createdAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `updatedAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `deletedAt` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_files_authorId` (`authorId`),
+  KEY `idx_files_storageProvider` (`storageProvider`),
+  KEY `idx_files_deletedAt` (`deletedAt`),
+  CONSTRAINT `fk_files_author` FOREIGN KEY (`authorId`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=95 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- Table: gdb_solutions
 CREATE TABLE `gdb_solutions` (
@@ -159,19 +180,22 @@ CREATE TABLE `gdb_solutions` (
   `courseId` int NOT NULL,
   `questionTitle` varchar(255) NOT NULL,
   `questionDescription` text,
-  `solution` text NOT NULL,
   `startDate` datetime DEFAULT NULL,
   `endDate` datetime DEFAULT NULL,
+  `solution` text,
   `status` enum('open','close') NOT NULL DEFAULT 'open',
   `authorId` bigint unsigned NOT NULL,
+  `fileId` bigint unsigned DEFAULT NULL,
   `createdAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updatedAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_authorId` (`authorId`),
   KEY `idx_courseId` (`courseId`),
+  KEY `fk_gdb_solutions_file` (`fileId`),
   CONSTRAINT `fk_gdb_solutions_course` FOREIGN KEY (`courseId`) REFERENCES `courses` (`courseId`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_gdb_solutions_file` FOREIGN KEY (`fileId`) REFERENCES `files` (`id`) ON DELETE SET NULL,
   CONSTRAINT `gdb_solutions_ibfk_1` FOREIGN KEY (`authorId`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- Table: notifications
 CREATE TABLE `notifications` (
@@ -201,7 +225,7 @@ CREATE TABLE `options` (
   UNIQUE KEY `uq_options_question_letter` (`questionId`,`letter`),
   KEY `idx_options_questionId` (`questionId`),
   CONSTRAINT `fk_options_questionId` FOREIGN KEY (`questionId`) REFERENCES `questions` (`questionId`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=641943 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=641925 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Table: past_papers
 CREATE TABLE `past_papers` (
@@ -210,22 +234,20 @@ CREATE TABLE `past_papers` (
   `year` year NOT NULL,
   `type` enum('midterm','finalterm') NOT NULL,
   `semester` enum('spring','fall') NOT NULL,
-  `filePath` varchar(500) DEFAULT NULL,
-  `storageProvider` enum('local','s3','gdrive','cloudinary') NOT NULL DEFAULT 'gdrive',
-  `storageKey` varchar(500) DEFAULT NULL,
-  `originalFilename` varchar(255) DEFAULT NULL,
-  `fileSize` bigint DEFAULT NULL,
   `status` enum('draft','pending','publish','reject','delete') NOT NULL DEFAULT 'draft',
   `authorId` bigint unsigned NOT NULL,
+  `fileId` bigint unsigned DEFAULT NULL,
   `createdAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updatedAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `deletedAt` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_authorId` (`authorId`),
   KEY `fk_pastpapers_course` (`courseId`),
+  KEY `fk_pastpapers_file` (`fileId`),
   CONSTRAINT `fk_pastpapers_course` FOREIGN KEY (`courseId`) REFERENCES `courses` (`courseId`) ON DELETE SET NULL,
+  CONSTRAINT `fk_pastpapers_file` FOREIGN KEY (`fileId`) REFERENCES `files` (`id`) ON DELETE SET NULL,
   CONSTRAINT `past_papers_ibfk_1` FOREIGN KEY (`authorId`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=97 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- Table: poll_votes
 CREATE TABLE `poll_votes` (
@@ -270,7 +292,7 @@ CREATE TABLE `post_views` (
   KEY `userId` (`userId`),
   CONSTRAINT `post_views_ibfk_1` FOREIGN KEY (`postId`) REFERENCES `posts` (`id`) ON DELETE CASCADE,
   CONSTRAINT `post_views_ibfk_2` FOREIGN KEY (`userId`) REFERENCES `users` (`id`) ON DELETE SET NULL
-) ENGINE=InnoDB AUTO_INCREMENT=34 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=36 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Table: posts
 CREATE TABLE `posts` (
@@ -294,7 +316,7 @@ CREATE TABLE `posts` (
   KEY `idx_content_type` (`content_type`),
   CONSTRAINT `fk_posts_reviewedBy` FOREIGN KEY (`reviewedBy`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `posts_ibfk_1` FOREIGN KEY (`userId`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=36 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=37 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- Table: pricings
 CREATE TABLE `pricings` (
@@ -350,7 +372,7 @@ CREATE TABLE `quiz_submissions` (
   CONSTRAINT `fk_submissions_questionId` FOREIGN KEY (`questionId`) REFERENCES `questions` (`questionId`) ON DELETE CASCADE,
   CONSTRAINT `fk_submissions_quizId` FOREIGN KEY (`quizId`) REFERENCES `quizzes` (`quizId`) ON DELETE SET NULL,
   CONSTRAINT `fk_submissions_studentId` FOREIGN KEY (`studentId`) REFERENCES `students` (`studentId`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=535 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=532 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Table: quizzes
 CREATE TABLE `quizzes` (
@@ -363,7 +385,30 @@ CREATE TABLE `quizzes` (
   UNIQUE KEY `uq_quizzes_course_title` (`courseId`,`title`),
   KEY `idx_quizzes_courseId` (`courseId`),
   CONSTRAINT `fk_quizzes_courseId` FOREIGN KEY (`courseId`) REFERENCES `courses` (`courseId`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=273 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=271 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table: release_changelog
+CREATE TABLE `release_changelog` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `releaseId` bigint unsigned NOT NULL,
+  `type` enum('feature','improve','fix') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `description` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `position` smallint unsigned NOT NULL DEFAULT '0',
+  PRIMARY KEY (`id`),
+  KEY `idx_release_changelog_releaseId_position` (`releaseId`,`position`),
+  CONSTRAINT `fk_release_changelog_releaseId` FOREIGN KEY (`releaseId`) REFERENCES `releases` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=66 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table: releases
+CREATE TABLE `releases` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `version` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `releaseDate` date NOT NULL,
+  `createdAt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_releases_version` (`version`),
+  KEY `idx_releases_releaseDate` (`releaseDate`)
+) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Table: student_answers
 CREATE TABLE `student_answers` (
@@ -429,6 +474,18 @@ CREATE TABLE `students` (
   `createdAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`studentId`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table: ticker_messages
+CREATE TABLE `ticker_messages` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `message` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `active` tinyint(1) NOT NULL DEFAULT '1',
+  `sort_order` int NOT NULL DEFAULT '0',
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_ticker_messages_active_order` (`active`,`sort_order`,`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Table: users
 CREATE TABLE `users` (
