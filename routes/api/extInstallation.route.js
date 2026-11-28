@@ -19,6 +19,16 @@ router.post(
     extInstallationController.register
 );
 
+/*
+ * Authenticated: associate the signed-in user with this browser's
+ * extension installation. Repeated calls are safe.
+ */
+router.post(
+    "/users",
+    authenticate,
+    extInstallationController.associateCurrentUser
+);
+
 
 /*
  * Admin (CMS): analytics + management. Order matters — the

@@ -17,7 +17,7 @@ CREATE TABLE `schema_migrations` (
   `applied_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_schema_migrations_version` (`version`)
-) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Table: assignments
 CREATE TABLE `assignments` (
@@ -124,18 +124,18 @@ CREATE TABLE `email_verification_tokens` (
 -- Table: extension_installations
 CREATE TABLE `extension_installations` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
-  `installation_id` varchar(64) NOT NULL,
-  `registration_token_hash` char(64) NOT NULL,
-  `credential_encryption_key` text NOT NULL,
+  `installation_id` varchar(64) COLLATE utf8mb4_bin NOT NULL,
+  `registration_token_hash` char(64) COLLATE utf8mb4_bin NOT NULL,
+  `credential_encryption_key` text COLLATE utf8mb4_bin NOT NULL,
   `key_version` int unsigned NOT NULL DEFAULT '1',
-  `status` enum('active','revoked') NOT NULL DEFAULT 'active',
+  `status` enum('active','revoked') COLLATE utf8mb4_bin NOT NULL DEFAULT 'active',
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `last_seen_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_installation_id` (`installation_id`),
   UNIQUE KEY `uq_registration_token_hash` (`registration_token_hash`)
-) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=3738089 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
 -- Table: feedback
 CREATE TABLE `feedback` (

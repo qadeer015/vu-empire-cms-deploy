@@ -50,9 +50,10 @@ class ExtensionInstallation {
                     installation_id,
                     registration_token_hash,
                     credential_encryption_key,
-                    key_version
+                    key_version,
+                    users
                 )
-                VALUES (?, ?, ?, 1)
+                VALUES (?, ?, ?, 1, JSON_ARRAY())
                 `,
                 [
                     installationId,
@@ -76,6 +77,22 @@ class ExtensionInstallation {
             `,
             [id]
         );
+    }
+
+    static async addUser(installationId, userId) {
+        const [result] = await db.execute(
+            `
+            UPDATE extension_installations
+            SET
+                users = JSON_ARRAY_APPEND(users, '$', CAST(? AS UNSIGNED)),
+                last_seen_at = CURRENT_TIMESTAMP
+            WHERE installation_id = ?
+            AND JSON_CONTAINS(users, CAST(? AS UNSIGNED), '$') = 0
+            `,
+            [userId, installationId, userId]
+        );
+
+        return result.affectedRows > 0;
     }
 
     /* ── Admin: pagination / filtering ─────────────────────────────── */
@@ -133,6 +150,7 @@ class ExtensionInstallation {
                 installation_id,
                 status,
                 key_version,
+                users,
                 last_seen_at,
                 created_at
             FROM extension_installations
@@ -173,6 +191,7 @@ class ExtensionInstallation {
                 installation_id,
                 status,
                 key_version,
+                users,
                 last_seen_at,
                 created_at,
                 updated_at

@@ -53,3 +53,12 @@ Apply database changes with `npm run db:migrate`.
 
 Administrators can create, edit, and delete releases and their changelog entries
 from **Release Changelog** in the CMS sidebar at `/releases`.
+
+## Extension installation users
+
+After a user signs in, associate their account with the browser's extension
+installation by sending an authenticated request to
+`POST /api/ext-installations/users` with `{ "installationId": "..." }`.
+The authenticated user's ID is added once to the installation's `users` JSON
+array; multiple accounts can be associated with the same installation.
+Run `npm run db:migrate` to add the column to an existing database.

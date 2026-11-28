@@ -132,6 +132,7 @@
     <thead>
       <tr class="sticky-table-header">
         <th>Installation ID</th>
+        <th>Users</th>
         <th>Status</th>
         <th>Activity</th>
         <th class="text-center">Key v</th>
@@ -142,8 +143,39 @@
     <tbody>
       <% installations.forEach(function(inst) { %>
         <% const seen = relSeen(inst.last_seen_at); %>
+        <% const users = Array.isArray(inst.users) ? inst.users : []; %>
         <tr>
           <td class="text-break"><code><%= inst.installation_id %></code></td>
+          <td>
+            <% const profiles = Array.isArray(inst.userProfiles) ? inst.userProfiles : []; %>
+            <% if (profiles.length) { %>
+              <div class="d-flex align-items-center gap-1"
+                   title="Users: <%= profiles.map(function(p) { return (p.studentName || 'User') + ' (' + p.studentId + ')'; }).join(', ') %>">
+                <% profiles.forEach(function(u) { %>
+                  <a href="/users/<%= encodeURIComponent(u.studentId || u.id) %>"
+                     class="d-inline-block text-decoration-none"
+                     title="<%= (u.studentName || 'User') %>">
+                    <% if (u.avatar) { %>
+                      <img src="<%= u.avatar %>"
+                           alt="<%= (u.studentName || 'User') %>"
+                           class="rounded-circle border border-2"
+                           width="26" height="26"
+                           style="object-fit: cover;">
+                    <% } else { %>
+                      <span class="rounded-circle bg-primary bg-opacity-10 text-primary border border-2 d-flex align-items-center justify-content-center"
+                            style="width: 26px; height: 26px; font-size: 11px; line-height: 1;">
+                        <%= (u.studentName || 'U').toString().charAt(0).toUpperCase() %>
+                      </span>
+                    <% } %>
+                  </a>
+                <% }); %>
+              </div>
+            <% } else if (users.length) { %>
+              <span class="text-muted small" title="User IDs: <%= users.join(', ') %>"><%= users.length %> user<%= users.length === 1 ? '' : 's' %></span>
+            <% } else { %>
+              <span class="text-muted">—</span>
+            <% } %>
+          </td>
           <td><span class="badge bg-<%= inst.status === 'active' ? 'success' : 'secondary' %> text-uppercase"><%= inst.status || 'active' %></span></td>
           <td><span class="badge bg-<%= seen.cls %>"><%= seen.label %></span></td>
           <td class="text-center"><%= inst.key_version ?? 1 %></td>

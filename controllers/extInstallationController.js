@@ -1,5 +1,6 @@
 const ExtensionInstallation =
     require("../models/ExtensionInstallation");
+const User = require("../models/User");
 
 const {
     generateRegistrationToken,
@@ -177,6 +178,54 @@ class ExtInstallationController {
         }
     }
 
+    static async associateCurrentUser(req, res) {
+        try {
+            const installationId = req.body?.installationId;
+
+            if (
+                typeof installationId !== "string" ||
+                !installationId.trim() ||
+                installationId.length > 64
+            ) {
+                return res.status(400).json({
+                    success: false,
+                    error: "A valid installationId is required."
+                });
+            }
+
+            const installation =
+                await ExtensionInstallation.findByInstallationId(installationId);
+
+            if (!installation) {
+                return res.status(404).json({
+                    success: false,
+                    error: "Installation not found."
+                });
+            }
+
+            if (installation.status !== "active") {
+                return res.status(409).json({
+                    success: false,
+                    error: "Installation is not active."
+                });
+            }
+
+            const alreadyAssociated =
+                !(await ExtensionInstallation.addUser(installationId, req.user.id));
+
+            return res.json({
+                success: true,
+                alreadyAssociated
+            });
+        } catch (error) {
+            console.error("[Installation] User association failed:", error);
+            return res.status(500).json({
+                success: false,
+                error: "Unable to associate user with installation."
+            });
+        }
+    }
+
     /* ── Admin: web page (list + analytics dashboard) ──────────────── */
 
     static async page(req, res) {
@@ -193,6 +242,21 @@ class ExtInstallationController {
                 ExtensionInstallation.countAllWithFilters({ search, status, activity }),
                 ExtensionInstallation.getAnalytics(30)
             ]);
+
+            // Attach linked user profiles (avatar + name) to each installation
+            // so the view can render avatars instead of raw user ids.
+            const allUserIds = installations.flatMap((inst) =>
+                Array.isArray(inst.users) ? inst.users : []
+            );
+            const userMap = {};
+            (await User.findByIds(allUserIds)).forEach((u) => {
+                userMap[u.id] = u;
+            });
+            installations.forEach((inst) => {
+                inst.userProfiles = (Array.isArray(inst.users) ? inst.users : [])
+                    .map((id) => userMap[id])
+                    .filter(Boolean);
+            });
 
             return res.render('ext-installations/index', {
                 title: 'Extension Installations',

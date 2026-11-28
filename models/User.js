@@ -120,6 +120,24 @@ class User {
         });
     }
 
+    /**
+     * Fetch multiple users by their ids (joined with students for the name).
+     * Returns rows: id, studentId, avatar, studentName
+     */
+    static async findByIds(ids = []) {
+        const uniqueIds = [...new Set(ids.filter((id) => id != null && id !== ''))];
+        if (!uniqueIds.length) return [];
+        const placeholders = uniqueIds.map(() => '?').join(',');
+        const [rows] = await db.query(
+            `SELECT u.id, u.studentId, u.avatar, s.studentName
+             FROM users u
+             JOIN students s ON u.studentId = s.studentId
+             WHERE u.id IN (${placeholders})`,
+            uniqueIds
+        );
+        return rows;
+    }
+
     static async findByStudentId(studentId) {
         const cacheKey = `user:student:${studentId}`;
         return cache.remember(cacheKey, TTL.USERS, async () => {
