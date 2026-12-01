@@ -152,6 +152,22 @@ class User {
         });
     }
 
+    static async findByIdentifiers(identifiers = []) {
+        const values = [...new Set(identifiers.filter((value) => value != null && value !== ''))];
+        if (!values.length) return [];
+
+        const placeholders = values.map(() => '?').join(',');
+        const [rows] = await db.query(
+            `SELECT u.id, u.studentId, u.status, s.studentName, s.vuEmail
+             FROM users u
+             JOIN students s ON u.studentId = s.studentId
+             WHERE u.status != 'deleted'
+               AND (u.studentId IN (${placeholders}) OR s.vuEmail IN (${placeholders}))`,
+            [...values, ...values]
+        );
+        return rows;
+    }
+
     static async findByVuEmail(vuEmail) {
         const cacheKey = `user:email:${vuEmail}`;
         return cache.remember(cacheKey, TTL.USERS, async () => {

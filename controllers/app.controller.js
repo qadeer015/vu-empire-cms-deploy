@@ -5,6 +5,7 @@ const Course = require('../models/Course');
 const Quiz = require('../models/Quiz');
 const Question = require('../models/Question');
 const Option = require('../models/Option');
+const QuizQuestionImportService = require('../services/quizQuestionImport.service');
 const Assignment = require('../models/Assignment');
 const GdbSolution = require('../models/GdbSolution');
 const PastPaper = require('../models/PastPaper');
@@ -1067,6 +1068,72 @@ class AppController {
             });
         } catch (err) {
             res.status(500).json({ success: false, message: err.message });
+        }
+    }
+
+    static async adminQuestionImportPreview(req, res) {
+        try {
+            const quiz = await Quiz.findById(req.params.quizId);
+            if (!quiz) {
+                return res.status(404).json({ success: false, message: 'Quiz not found.' });
+            }
+
+            const { rawJson } = req.body;
+            if (typeof rawJson !== 'string' || !rawJson.trim()) {
+                return res.status(400).json({ success: false, message: 'Paste JSON data to preview.' });
+            }
+
+            let payload;
+            try {
+                payload = JSON.parse(rawJson);
+            } catch (error) {
+                return res.status(400).json({ success: false, message: `Invalid JSON: ${error.message}` });
+            }
+
+            const preview = await QuizQuestionImportService.prepare(payload, quiz);
+            return res.json({
+                success: true,
+                summary: {
+                    total: preview.length,
+                    ready: preview.filter((question) => question.status === 'ready').length,
+                    invalid: preview.filter((question) => question.status === 'invalid').length,
+                    duplicates: preview.filter((question) => question.status.startsWith('duplicate')).length
+                },
+                preview
+            });
+        } catch (error) {
+            return res.status(error.statusCode || 500).json({ success: false, message: error.message });
+        }
+    }
+
+    static async adminQuestionImportCreate(req, res) {
+        try {
+            const quiz = await Quiz.findById(req.params.quizId);
+            if (!quiz) {
+                return res.status(404).json({ success: false, message: 'Quiz not found.' });
+            }
+
+            const { questions } = req.body;
+            if (!Array.isArray(questions) || !questions.length || questions.length > 500) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Submit between 1 and 500 questions.'
+                });
+            }
+
+            const results = await QuizQuestionImportService.createMany(quiz, questions);
+            return res.json({
+                success: true,
+                summary: {
+                    total: results.length,
+                    created: results.filter((result) => result.status === 'created').length,
+                    duplicates: results.filter((result) => result.status === 'duplicate').length,
+                    failed: results.filter((result) => result.status === 'failed').length
+                },
+                results
+            });
+        } catch (error) {
+            return res.status(500).json({ success: false, message: error.message });
         }
     }
 

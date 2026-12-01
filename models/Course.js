@@ -46,8 +46,6 @@ class Course {
         const whereClause = conditions.length ? 'WHERE ' + conditions.join(' AND ') : '';
         const cacheKey = `courses:filtered:${search}:${handout}:${limit}:${offset}`;
 
-        console.log('FIND ALL WITH FILTERS:', { search, handout, whereClause, params, cacheKey });
-
         return cache.remember(cacheKey, TTL.COURSES, async () => {
             const [rows] = await db.query(
                 `SELECT courseId, slug, courseCode, courseName, handoutPdf,

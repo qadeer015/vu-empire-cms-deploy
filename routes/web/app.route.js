@@ -61,6 +61,8 @@ router.post('/quizzes/:quizId/questions', authenticate, authorize('admin'), AppC
 router.post('/quizzes/:quizId/questions/bulk', authenticate, authorize('admin'), jsonUpload.single('questionsFile'), AppController.adminQuestionBulkCreate);
 router.post('/quizzes/:quizId/questions/api', authenticate, authorize('admin'), AppController.adminQuestionCreateApi);
 router.post('/quizzes/:quizId/questions/preview', authenticate, authorize('admin'), jsonUpload.single('questionsFile'), AppController.adminQuestionBulkPreview);
+router.post('/quizzes/:quizId/questions/import/preview', authenticate, authorize('admin'), AppController.adminQuestionImportPreview);
+router.post('/quizzes/:quizId/questions/import', authenticate, authorize('admin'), AppController.adminQuestionImportCreate);
 router.get('/questions/:questionId/edit', authenticate, authorize('admin'), AppController.adminQuestionEdit);
 router.post('/questions/:questionId', authenticate, authorize('admin'), AppController.adminQuestionUpdate);
 router.post('/questions/:questionId/delete', authenticate, authorize('admin'), AppController.adminQuestionDelete);

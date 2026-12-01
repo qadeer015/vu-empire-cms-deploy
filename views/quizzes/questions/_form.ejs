@@ -136,6 +136,37 @@
     <hr>
     <% } %>
 
+    <% if (mode === 'new') { %>
+    <div class="card border-0 shadow-sm mb-4" id="rawQuestionImport"
+         data-preview-url="/quizzes/<%= quiz.quizId %>/questions/import/preview"
+         data-import-url="/quizzes/<%= quiz.quizId %>/questions/import">
+        <div class="card-body">
+            <h5 class="mb-2">Import Questions from Raw JSON</h5>
+            <p class="text-muted">
+                Questions will be added to <strong><%= quiz.courseCode %> - <%= quiz.courseName %></strong>,
+                quiz <strong><%= quiz.title %></strong>. Extra JSON fields are ignored.
+                If a record includes a student ID or VU email, its question will also be linked to that user.
+            </p>
+            <label for="rawQuestionJson" class="form-label fw-bold">Paste JSON</label>
+            <textarea id="rawQuestionJson" class="form-control font-monospace mb-3" rows="9"
+                      placeholder='Paste a JSON array, or an object containing a "questions" array...'></textarea>
+            <button type="button" class="btn btn-outline-primary" id="prepareRawQuestions">
+                <i class="bi bi-list-check"></i> Prepare Questions
+            </button>
+            <div id="rawImportMessage" class="alert mt-3 mb-0 d-none" role="status"></div>
+            <div id="rawImportPreview" class="mt-4 d-none">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div id="rawImportSummary" class="text-muted"></div>
+                    <button type="button" class="btn btn-success" id="createAllRawQuestions">
+                        <i class="bi bi-plus-lg"></i> Create All Ready
+                    </button>
+                </div>
+                <div id="rawImportList" class="list-group"></div>
+            </div>
+        </div>
+    </div>
+    <% } %>
+
     <div class="card border-0 shadow-sm">
         <div class="card-body">
             <% if (mode === 'edit' && question) { %>
@@ -375,7 +406,7 @@
     }
 
     // Download JSON template
-    document.getElementById('downloadTemplateBtn').addEventListener('click', function() {
+    document.getElementById('downloadTemplateBtn')?.addEventListener('click', function() {
         const template = [
             {
                 questionText: "What is the capital of France?",
@@ -411,7 +442,7 @@
         URL.revokeObjectURL(url);
     });
 
-    document.getElementById('questionsFileInput').addEventListener('change', handleFileSelect);
+    document.getElementById('questionsFileInput')?.addEventListener('change', handleFileSelect);
 
     async function handleBulkUpload(e) {
         e.preventDefault();
@@ -644,6 +675,180 @@
         }
     }
 
-    document.getElementById('createAllSkippedBtn').addEventListener('click', createAllSkippedQuestions);
-    document.getElementById('bulkUploadForm').addEventListener('submit', handleBulkUpload);
+    document.getElementById('createAllSkippedBtn')?.addEventListener('click', createAllSkippedQuestions);
+    document.getElementById('bulkUploadForm')?.addEventListener('submit', handleBulkUpload);
+</script>
+
+<script>
+    (function () {
+        const importRoot = document.getElementById('rawQuestionImport');
+        if (!importRoot) return;
+
+        const jsonInput = document.getElementById('rawQuestionJson');
+        const prepareButton = document.getElementById('prepareRawQuestions');
+        const createAllButton = document.getElementById('createAllRawQuestions');
+        const message = document.getElementById('rawImportMessage');
+        const preview = document.getElementById('rawImportPreview');
+        const summary = document.getElementById('rawImportSummary');
+        const list = document.getElementById('rawImportList');
+        let questions = [];
+        let creating = false;
+
+        function showMessage(text, kind) {
+            message.textContent = text;
+            message.className = `alert alert-${kind} mt-3 mb-0`;
+        }
+
+        function renderQuestions() {
+            list.replaceChildren();
+            const readyCount = questions.filter(question => question.status === 'ready').length;
+            createAllButton.disabled = creating || readyCount === 0;
+            summary.textContent = `${questions.length} questions in the list; ${readyCount} ready to create.`;
+
+            questions.forEach((question, index) => {
+                const row = document.createElement('div');
+                row.className = 'list-group-item';
+
+                const heading = document.createElement('div');
+                heading.className = 'd-flex justify-content-between align-items-start gap-3';
+                const text = document.createElement('div');
+                text.className = 'fw-semibold text-break';
+                text.textContent = `${question.originalIndex}. ${question.questionText || '(empty question)'}`;
+                const status = document.createElement('span');
+                status.className = question.status === 'ready'
+                    ? 'badge bg-success flex-shrink-0'
+                    : question.status.startsWith('duplicate')
+                        ? 'badge bg-warning text-dark flex-shrink-0'
+                        : question.status === 'created'
+                            ? 'badge bg-primary flex-shrink-0'
+                            : 'badge bg-danger flex-shrink-0';
+                status.textContent = question.status.replaceAll('_', ' ');
+                heading.append(text, status);
+                row.appendChild(heading);
+
+                const details = document.createElement('div');
+                details.className = 'small text-muted mt-2';
+                const optionText = (question.options || [])
+                    .map(option => `${option.letter}: ${option.text}`)
+                    .join('  |  ');
+                const detailsText = [optionText];
+                if (question.userIdentifier) {
+                    detailsText.push(`User: ${question.userName || question.userIdentifier} (${question.userIdentifier})`);
+                }
+                if (question.reason) detailsText.push(question.reason);
+                details.textContent = detailsText.filter(Boolean).join(' · ');
+                row.appendChild(details);
+
+                const actions = document.createElement('div');
+                actions.className = 'd-flex gap-2 mt-2';
+                if (question.status === 'ready') {
+                    const createButton = document.createElement('button');
+                    createButton.type = 'button';
+                    createButton.className = 'btn btn-sm btn-primary';
+                    createButton.textContent = 'Create';
+                    createButton.disabled = creating;
+                    createButton.addEventListener('click', () => createQuestions([question]));
+                    actions.appendChild(createButton);
+                }
+                if (question.status !== 'created') {
+                    const removeButton = document.createElement('button');
+                    removeButton.type = 'button';
+                    removeButton.className = 'btn btn-sm btn-outline-secondary';
+                    removeButton.textContent = 'Remove';
+                    removeButton.disabled = creating;
+                    removeButton.addEventListener('click', () => {
+                        questions.splice(index, 1);
+                        renderQuestions();
+                    });
+                    actions.appendChild(removeButton);
+                }
+                if (actions.childElementCount) row.appendChild(actions);
+                list.appendChild(row);
+            });
+        }
+
+        function questionPayload(question) {
+            return {
+                questionText: question.questionText,
+                explanation: question.explanation,
+                options: question.options,
+                userIdentifier: question.userIdentifier
+            };
+        }
+
+        async function createQuestions(selectedQuestions) {
+            if (creating || !selectedQuestions.length) return;
+            creating = true;
+            renderQuestions();
+            try {
+                const response = await fetch(importRoot.dataset.importUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({
+                        questions: selectedQuestions.map(questionPayload)
+                    })
+                });
+                const result = await response.json();
+                if (!response.ok || !result.success) {
+                    throw new Error(result.message || 'Question creation failed.');
+                }
+
+                result.results.forEach((item, index) => {
+                    selectedQuestions[index].status = item.status;
+                    selectedQuestions[index].reason = item.status === 'created'
+                        ? `Created successfully (question #${item.questionId}).`
+                        : item.reason;
+                });
+                showMessage(
+                    `${result.summary.created} created, ${result.summary.duplicates} duplicates, ${result.summary.failed} failed.`,
+                    result.summary.failed ? 'warning' : 'success'
+                );
+            } catch (error) {
+                showMessage(error.message, 'danger');
+            } finally {
+                creating = false;
+                renderQuestions();
+            }
+        }
+
+        prepareButton.addEventListener('click', async () => {
+            if (!jsonInput.value.trim()) {
+                showMessage('Paste JSON data before preparing questions.', 'warning');
+                return;
+            }
+
+            prepareButton.disabled = true;
+            showMessage('Preparing questions and checking user/course relations...', 'info');
+            try {
+                const response = await fetch(importRoot.dataset.previewUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ rawJson: jsonInput.value })
+                });
+                const result = await response.json();
+                if (!response.ok || !result.success) {
+                    throw new Error(result.message || 'Unable to prepare these questions.');
+                }
+
+                questions = result.preview;
+                preview.classList.remove('d-none');
+                showMessage(
+                    `${result.summary.ready} ready, ${result.summary.invalid} invalid, ${result.summary.duplicates} duplicates. Review the list and remove anything you do not want.`,
+                    result.summary.invalid || result.summary.duplicates ? 'warning' : 'success'
+                );
+                renderQuestions();
+            } catch (error) {
+                preview.classList.add('d-none');
+                showMessage(error.message, 'danger');
+            } finally {
+                prepareButton.disabled = false;
+            }
+        });
+
+        createAllButton.addEventListener('click', () => {
+            createQuestions(questions.filter(question => question.status === 'ready'));
+        });
+    })();
 </script>

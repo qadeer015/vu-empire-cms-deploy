@@ -50,8 +50,10 @@ class App {
                 WHERE timestamp >= DATE_FORMAT(NOW(), '%Y-%m-01')
             `);
 
-            // Recent submissions count
-            const [[{ totalSubmissions }]] = await db.query(`SELECT COUNT(*) AS totalSubmissions FROM quiz_submissions`);
+            // Count answered submissions, not imported unanswered question links.
+            const [[{ totalSubmissions }]] = await db.query(
+                'SELECT COUNT(*) AS totalSubmissions FROM quiz_submissions WHERE selectedAnswer IS NOT NULL'
+            );
 
             return {
                 totalCourses,
