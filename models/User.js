@@ -120,6 +120,87 @@ class User {
         });
     }
 
+    static async findCourseQuizActivity(studentId) {
+        const [rows] = await db.query(
+            `SELECT DISTINCT
+                sc.semester, sc.semesterNo,
+                c.courseId, c.courseCode, c.courseName,
+                qz.quizId, qz.title AS quizTitle, qz.type AS quizType,
+                q.questionId, q.questionText,
+                qs.selectedAnswer, qs.isCorrect, qs.submittedAt
+             FROM student_courses sc
+             JOIN courses c ON c.courseId = sc.courseId
+             LEFT JOIN quiz_submissions qs
+                ON qs.studentId = sc.studentId
+                AND EXISTS (
+                    SELECT 1
+                    FROM questions linkedQuestion
+                    WHERE linkedQuestion.questionId = qs.questionId
+                        AND linkedQuestion.quizId = qs.quizId
+                        AND linkedQuestion.courseId = sc.courseId
+                )
+             LEFT JOIN quizzes qz
+                ON qz.quizId = qs.quizId
+                AND qz.courseId = c.courseId
+             LEFT JOIN questions q
+                ON q.questionId = qs.questionId
+                AND q.quizId = qz.quizId
+                AND q.courseId = c.courseId
+             WHERE sc.studentId = ?
+             ORDER BY sc.semesterNo, sc.semester, c.courseCode, qz.quizId, q.questionId`,
+            [studentId]
+        );
+
+        const semesters = new Map();
+        for (const row of rows) {
+            const semesterKey = JSON.stringify([row.semesterNo, row.semester]);
+            let semester = semesters.get(semesterKey);
+            if (!semester) {
+                const semesterLabel = row.semester
+                    ? `${row.semester}${row.semesterNo == null ? '' : ` - Semester ${row.semesterNo}`}`
+                    : (row.semesterNo == null ? 'Unspecified Semester' : `Semester ${row.semesterNo}`);
+                semester = { semester: semesterLabel, courses: [] };
+                semesters.set(semesterKey, semester);
+            }
+
+            let course = semester.courses.find((item) => item.courseId === row.courseId);
+            if (!course) {
+                course = {
+                    courseId: row.courseId,
+                    courseCode: row.courseCode,
+                    courseName: row.courseName,
+                    quizzes: []
+                };
+                semester.courses.push(course);
+            }
+
+            if (row.quizId == null) continue;
+
+            let quiz = course.quizzes.find((item) => item.quizId === row.quizId);
+            if (!quiz) {
+                quiz = {
+                    quizId: row.quizId,
+                    title: row.quizTitle,
+                    type: row.quizType,
+                    questions: []
+                };
+                course.quizzes.push(quiz);
+            }
+
+            if (row.questionId != null) {
+                quiz.questions.push({
+                    questionId: row.questionId,
+                    questionText: row.questionText,
+                    selectedAnswer: row.selectedAnswer,
+                    isCorrect: row.isCorrect,
+                    submittedAt: row.submittedAt
+                });
+            }
+        }
+
+        return [...semesters.values()];
+    }
+
     /**
      * Fetch multiple users by their ids (joined with students for the name).
      * Returns rows: id, studentId, avatar, studentName

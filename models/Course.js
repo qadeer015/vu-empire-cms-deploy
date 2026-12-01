@@ -56,7 +56,6 @@ class Course {
                  LIMIT ? OFFSET ?`,
                 [...params, parseInt(limit), parseInt(offset)]
             );
-            console.log('FIND ALL RESULT:', rows.length, 'rows');
             return rows;
         });
     }
@@ -87,14 +86,11 @@ class Course {
         const whereClause = conditions.length ? 'WHERE ' + conditions.join(' AND ') : '';
         const cacheKey = `courses:count:${search}:${handout}`;
 
-        console.log('COUNT ALL WITH FILTERS:', { search, handout, whereClause, params, cacheKey });
-
         return cache.remember(cacheKey, TTL.COURSES, async () => {
             const [[{ total }]] = await db.query(
                 `SELECT COUNT(*) as total FROM courses ${whereClause}`,
                 params
             );
-            console.log('COUNT RESULT:', total);
             return total;
         });
     }

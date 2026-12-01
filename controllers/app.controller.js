@@ -324,9 +324,12 @@ class AppController {
 
             if (!userClient) return res.redirect('/users');
 
+            const courseActivity = await User.findCourseQuizActivity(userClient.studentId);
+
             renderAdmin(res, 'users/show', {
                 page: 'users',
                 userClient,
+                courseActivity,
                 breadcrumbs: [
                     { label: 'Home', href: '/' },
                     { label: 'Users', href: '/users' },

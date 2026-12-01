@@ -167,6 +167,70 @@
             </div>
         </div>
     </div>
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-light fw-semibold">
+                    <i class="bi bi-journal-bookmark me-2"></i>Courses & Quiz Activity
+                </div>
+                <div class="card-body">
+                    <% if (courseActivity && courseActivity.length) { %>
+                        <div class="d-flex flex-column gap-4">
+                            <% courseActivity.forEach(function(semester) { %>
+                                <section>
+                                    <h5 class="border-bottom pb-2 mb-3"><%= semester.semester %></h5>
+                                    <div class="row g-3">
+                                        <% semester.courses.forEach(function(course) { %>
+                                            <div class="col-12">
+                                                <div class="border rounded p-3">
+                                                    <h6 class="mb-3">
+                                                        <%= course.courseCode %> - <%= course.courseName %>
+                                                        <span class="badge bg-secondary ms-1"><%= course.quizzes.length %> quizzes</span>
+                                                    </h6>
+                                                    <% if (course.quizzes.length) { %>
+                                                        <% course.quizzes.forEach(function(quiz) { %>
+                                                            <details class="mb-2">
+                                                                <summary class="fw-semibold">
+                                                                    <%= quiz.title || 'Untitled Quiz' %>
+                                                                    <% if (quiz.type) { %><span class="badge bg-light text-dark ms-1"><%= quiz.type %></span><% } %>
+                                                                    <span class="text-muted small">(<%= quiz.questions.length %> linked questions)</span>
+                                                                </summary>
+                                                                <ol class="mt-2 mb-0">
+                                                                    <% quiz.questions.forEach(function(question) { %>
+                                                                        <li class="mb-2">
+                                                                            <div><%= question.questionText %></div>
+                                                                            <% if (question.selectedAnswer != null) { %>
+                                                                                <small class="text-muted">
+                                                                                    Answer: <%= question.selectedAnswer %>
+                                                                                    <% if (question.isCorrect != null) { %>
+                                                                                        | <%= question.isCorrect ? 'Correct' : 'Incorrect' %>
+                                                                                    <% } %>
+                                                                                </small>
+                                                                            <% } else { %>
+                                                                                <small class="text-muted">Not answered</small>
+                                                                            <% } %>
+                                                                        </li>
+                                                                    <% }); %>
+                                                                </ol>
+                                                            </details>
+                                                        <% }); %>
+                                                    <% } else { %>
+                                                        <p class="text-muted small mb-0">No user-linked quizzes for this course.</p>
+                                                    <% } %>
+                                                </div>
+                                            </div>
+                                        <% }); %>
+                                    </div>
+                                </section>
+                            <% }); %>
+                        </div>
+                    <% } else { %>
+                        <p class="text-muted mb-0">No course enrollments found for this user.</p>
+                    <% } %>
+                </div>
+            </div>
+        </div>
+    </div>
     <% } else { %>
     <div class="text-center py-5">
         <i class="bi bi-person-x display-1 text-muted mb-3"></i>
