@@ -8,7 +8,7 @@
   <!-- Stat Cards -->
   <% if (typeof adminStats !== 'undefined') { %>
   <div class="row g-3 mb-4">
-    <div class="col-md-4 col-lg-2">
+    <div class="col-md-4 col-lg-3">
       <div class="card border-0 shadow-sm h-100">
         <div class="card-body text-center">
           <i class="bi bi-journal-bookmark display-6 text-primary"></i>
@@ -17,7 +17,7 @@
         </div>
       </div>
     </div>
-    <div class="col-md-4 col-lg-2">
+    <div class="col-md-4 col-lg-3">
       <div class="card border-0 shadow-sm h-100">
         <div class="card-body text-center">
           <i class="bi bi-clipboard-check display-6 text-success"></i>
@@ -26,7 +26,7 @@
         </div>
       </div>
     </div>
-    <div class="col-md-4 col-lg-2">
+    <div class="col-md-4 col-lg-3">
       <div class="card border-0 shadow-sm h-100">
         <div class="card-body text-center">
           <i class="bi bi-question-circle display-6 text-warning"></i>
@@ -35,7 +35,7 @@
         </div>
       </div>
     </div>
-    <div class="col-md-4 col-lg-2">
+    <div class="col-md-4 col-lg-3">
       <div class="card border-0 shadow-sm h-100">
         <div class="card-body text-center">
           <i class="bi bi-file-earmark-pdf display-6 text-danger"></i>
@@ -44,7 +44,7 @@
         </div>
       </div>
     </div>
-    <div class="col-md-4 col-lg-2">
+    <div class="col-md-4 col-lg-3">
       <div class="card border-0 shadow-sm h-100">
         <div class="card-body text-center">
           <i class="bi bi-pencil-square display-6 text-info"></i>
@@ -53,12 +53,30 @@
         </div>
       </div>
     </div>
-    <div class="col-md-4 col-lg-2">
+    <div class="col-md-4 col-lg-3">
       <div class="card border-0 shadow-sm h-100">
         <div class="card-body text-center">
           <i class="bi bi-chat-dots display-6 text-secondary"></i>
           <h2 class="mt-2 mb-0"><%= adminStats.totalGdbSolutions || 0 %></h2>
           <small class="text-muted">GDB Solutions</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4 col-lg-3">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-body text-center">
+          <i class="bi bi-people display-6 text-info"></i>
+          <h2 class="mt-2 mb-0"><%= adminStats.totalUsers || 0 %></h2>
+          <small class="text-muted">Users</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4 col-lg-3">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-body text-center">
+          <i class="bi bi-file-text display-6 text-primary"></i>
+          <h2 class="mt-2 mb-0"><%= adminStats.totalPosts || 0 %></h2>
+          <small class="text-muted">Posts</small>
         </div>
       </div>
     </div>
@@ -73,8 +91,8 @@
             <div>
               <h6 class="text-muted mb-1">New This Month</h6>
               <h4 class="mb-0">
-                <%= (adminStats.newCourses || 0) + (adminStats.newQuizzes || 0) + (adminStats.newQuestions || 0) %>
-                <small class="fs-6 text-muted">items</small>
+                <%= (adminStats.newCourses || 0) + (adminStats.newQuizzes || 0) + (adminStats.newQuestions || 0) + (adminStats.newUsersThisMonth || 0) + (adminStats.newPostsThisMonth || 0) %>
+                <small class="fs-6 text-muted">records</small>
               </h4>
             </div>
             <i class="bi bi-graph-up-arrow display-6 text-success"></i>
@@ -83,6 +101,8 @@
             <span class="badge bg-primary"><%= adminStats.newCourses || 0 %> courses</span>
             <span class="badge bg-success"><%= adminStats.newQuizzes || 0 %> quizzes</span>
             <span class="badge bg-warning text-dark"><%= adminStats.newQuestions || 0 %> questions</span>
+            <span class="badge bg-info text-dark"><%= adminStats.newUsersThisMonth || 0 %> users</span>
+            <span class="badge bg-secondary"><%= adminStats.newPostsThisMonth || 0 %> posts</span>
           </div>
         </div>
       </div>

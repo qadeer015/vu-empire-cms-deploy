@@ -35,6 +35,18 @@ class App {
             const [[{ totalPastPapers }]] = await db.query(`SELECT COUNT(*) AS totalPastPapers FROM past_papers`);
             const [[{ totalAssignments }]] = await db.query(`SELECT COUNT(*) AS totalAssignments FROM assignments`);
             const [[{ totalGdbSolutions }]] = await db.query(`SELECT COUNT(*) AS totalGdbSolutions FROM gdb_solutions`);
+            const [[{ totalUsers, newUsersThisMonth }]] = await db.query(`
+                SELECT
+                    COUNT(*) AS totalUsers,
+                    COALESCE(SUM(createdAt >= DATE_FORMAT(NOW(), '%Y-%m-01')), 0) AS newUsersThisMonth
+                FROM users
+            `);
+            const [[{ totalPosts, newPostsThisMonth }]] = await db.query(`
+                SELECT
+                    COUNT(*) AS totalPosts,
+                    COALESCE(SUM(createdAt >= DATE_FORMAT(NOW(), '%Y-%m-01')), 0) AS newPostsThisMonth
+                FROM posts
+            `);
 
             // New content this month
             const [[{ newCourses }]] = await db.query(`
@@ -62,6 +74,10 @@ class App {
                 totalPastPapers,
                 totalAssignments,
                 totalGdbSolutions,
+                totalUsers,
+                totalPosts,
+                newUsersThisMonth,
+                newPostsThisMonth,
                 newCourses,
                 newQuizzes,
                 newQuestions,
