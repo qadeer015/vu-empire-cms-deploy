@@ -10,6 +10,9 @@
     <div>
       <!-- Desktop buttons -->
       <div class="d-none d-md-flex gap-2">
+        <a href="/quizzes/<%= quiz.quizId %>/download" class="btn btn-outline-success btn-sm">
+          <i class="bi bi-download"></i> Download PDF
+        </a>
         <a href="/quizzes/<%= quiz.quizId %>/edit" class="btn btn-outline-primary btn-sm">
           <i class="bi bi-pencil"></i> Edit
         </a>
@@ -25,6 +28,8 @@
           Actions
         </button>
         <ul class="dropdown-menu">
+          <li><a class="dropdown-item" href="/quizzes/<%= quiz.quizId %>/download"><i class="bi bi-download me-2"></i>Download PDF</a></li>
+          <li><hr class="dropdown-divider"></li>
           <li><a class="dropdown-item" href="/quizzes/<%= quiz.quizId %>/edit"><i class="bi bi-pencil me-2"></i>Edit</a></li>
           <li><hr class="dropdown-divider"></li>
           <li>

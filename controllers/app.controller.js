@@ -4,6 +4,7 @@ const User = require('../models/User');
 const Course = require('../models/Course');
 const Quiz = require('../models/Quiz');
 const Question = require('../models/Question');
+const QuizPdfService = require('../services/quizPdf.service');
 const Option = require('../models/Option');
 const QuizQuestionImportService = require('../services/quizQuestionImport.service');
 const Assignment = require('../models/Assignment');
@@ -539,6 +540,45 @@ class AppController {
             renderAdmin(res, 'quizzes/show', { page: 'quizzes', mode: 'show', quiz, questions });
         } catch (err) {
             res.status(500).render('error', { title: 'Server Error', message: err.message, error: null, redirect_url: '/quizzes', header: false, footer: false });
+        }
+    }
+
+    static async adminQuizDownloadPdf(req, res) {
+        try {
+            const quiz = await Quiz.findById(req.params.id);
+            if (!quiz) {
+                return res.status(404).render('error', {
+                    title: 'Quiz Not Found',
+                    message: 'The requested quiz could not be found.',
+                    error: null,
+                    redirect_url: '/quizzes',
+                    header: false,
+                    footer: false
+                });
+            }
+
+            const questions = await Question.findByQuizId(quiz.quizId);
+            const pdf = await QuizPdfService.generate(quiz, questions);
+            const filename = [quiz.courseCode, quiz.title, 'questions']
+                .filter(Boolean)
+                .join('-')
+                .replace(/[^a-z0-9._-]+/gi, '-')
+                .replace(/-+/g, '-')
+                .replace(/^-|-$/g, '') || 'quiz-questions';
+
+            res.setHeader('Content-Type', 'application/pdf');
+            res.setHeader('Content-Disposition', `attachment; filename="${filename}.pdf"`);
+            res.setHeader('Content-Length', pdf.length);
+            res.send(pdf);
+        } catch (err) {
+            res.status(500).render('error', {
+                title: 'Server Error',
+                message: err.message,
+                error: null,
+                redirect_url: `/quizzes/${req.params.id}`,
+                header: false,
+                footer: false
+            });
         }
     }
 
